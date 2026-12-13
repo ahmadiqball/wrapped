@@ -1,14 +1,15 @@
 export type ShareResult = 'shared' | 'cancelled' | 'downloaded' | 'needs-tap';
 
-/** Can this browser hand a PNG to the native share sheet (and so to Instagram)? */
-export function canShareFiles(): boolean {
+/** Can this browser hand a file of this type to the native share sheet (and so to Instagram)? */
+export function canShareFiles(type: 'image/png' | 'video/mp4' = 'image/png'): boolean {
 	if (typeof navigator === 'undefined' || !navigator.canShare) return false;
-	const probe = new File([new Uint8Array()], 'probe.png', { type: 'image/png' });
+	const name = type === 'video/mp4' ? 'probe.mp4' : 'probe.png';
+	const probe = new File([new Uint8Array()], name, { type });
 	return navigator.canShare({ files: [probe] });
 }
 
 /**
- * Share a PNG through the share sheet, or download it where file sharing is unsupported.
+ * Share a card file (PNG or MP4) through the share sheet, or download it where file sharing is unsupported.
  *
  * `navigator.share` must be called during a tap. If the PNG took too long to render, the
  * browser may refuse with NotAllowedError; the caller should then ask for one more tap

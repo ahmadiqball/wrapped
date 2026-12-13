@@ -9,6 +9,7 @@
 	import { cardFileName, visibleCards } from './deck';
 	import { devTools } from './dev.svelte';
 	import { createPngCache, zipDeck } from './export';
+	import { canRecordVideo, createVideoCache } from './video';
 	import { canShareFiles, download, shareOrDownload } from './share';
 	import * as music from './music';
 	import type { Deck } from './types';
@@ -28,6 +29,18 @@
 
 	const cards = $derived(visibleCards(deck.cards, deck.stats));
 	const pngs = $derived(createPngCache(deck));
+	// Cards are saved as moving MP4s where the browser can encode video, else as PNGs.
+	// Closing the viewer stops any video still being made.
+	const stopper = new AbortController();
+	const videos = $derived(createVideoCache(deck, stopper.signal));
+	let video = $state<boolean | null>(null);
+	$effect(() => {
+		void canRecordVideo().then((ok) => {
+			video = ok;
+			shareable = canShareFiles(ok ? 'video/mp4' : 'image/png');
+		});
+		return () => stopper.abort();
+	});
 
 	// The viewer opens on `start`; later changes to the prop are not meant to move it.
 	// svelte-ignore state_referenced_locally
@@ -70,7 +83,6 @@
 	}
 
 	$effect(() => {
-		shareable = canShareFiles();
 		const { overflow } = document.body.style;
 		document.body.style.overflow = 'hidden';
 		return () => {
@@ -80,7 +92,9 @@
 
 	// Render the PNG for the card on screen ahead of time, so a Share tap can hand it to
 	// navigator.share immediately, while the tap still counts as a user gesture.
+	// (Only for PNGs: a video takes too long to make for every card someone flicks past.)
 	$effect(() => {
+		if (video !== false) return;
 		pngs.get(card).catch((err: unknown) => console.error('[export]', err));
 	});
 
@@ -140,20 +154,30 @@
 		e.preventDefault();
 	}
 
+	const percent = (done: number, total: number) => Math.round((done / total) * 100);
+
 	async function share() {
 		busy = 'share';
 		status = '';
 		try {
-			const blob = pngs.peek(card) ?? (await pngs.get(card));
+			const moving = video === true;
+			const blob = moving
+				? (videos.peek(card) ??
+					(await videos.get(card, (d, t) => (status = `Making the video… ${percent(d, t)}%`))))
+				: (pngs.peek(card) ?? (await pngs.get(card)));
 			const result = await shareOrDownload(
 				blob,
-				cardFileName(deck.slug, deck.year, index, card.id)
+				cardFileName(deck.slug, deck.year, index, card.id, moving ? 'mp4' : 'png')
 			);
-			if (result === 'needs-tap') status = 'Card ready. Tap Share again.';
+			status = '';
+			if (result === 'needs-tap') status = `${moving ? 'Video' : 'Card'} ready. Tap Share again.`;
 			if (result === 'downloaded') status = 'Saved.';
 		} catch (err) {
+			if (err instanceof DOMException && err.name === 'AbortError') return;
 			console.error(err);
-			status = 'Could not make the image. Try again?';
+			status = video
+				? 'Could not make the video. Try again?'
+				: 'Could not make the image. Try again?';
 		} finally {
 			busy = null;
 		}
@@ -162,12 +186,32 @@
 	async function saveAll() {
 		busy = 'zip';
 		try {
-			const zip = await zipDeck(deck, cards, pngs, (done, total) => {
-				status = `Rendering ${done} of ${total}…`;
-			});
+			const moving = video === true;
+			let at = 0;
+			// Counted once: the deck can gain a card mid-way if film details arrive late.
+			const count = cards.length;
+			const files = moving
+				? {
+						get: (c: (typeof cards)[number]) =>
+							videos.get(c, (d, t) => {
+								status = `Making videos: ${at + 1} of ${count}, ${percent(d, t)}%`;
+							})
+					}
+				: pngs;
+			const zip = await zipDeck(
+				deck,
+				cards,
+				files,
+				(done, total) => {
+					at = done;
+					if (!moving) status = `Rendering ${done} of ${total}…`;
+				},
+				moving ? 'mp4' : 'png'
+			);
 			download(zip, `${deck.slug}-${deck.year}-wrapped.zip`);
-			status = 'Saved all cards.';
+			status = moving ? 'Saved all videos.' : 'Saved all cards.';
 		} catch (err) {
+			if (err instanceof DOMException && err.name === 'AbortError') return;
 			console.error(err);
 			status = 'Could not save the cards. Try again?';
 		} finally {
@@ -289,10 +333,10 @@
 			</button>
 		{/if}
 		<button type="button" class="ghost" onclick={saveAll} disabled={busy !== null}>
-			{busy === 'zip' ? 'Saving…' : 'Save all'}
+			{busy === 'zip' ? 'Making…' : 'Save all'}
 		</button>
 		<button type="button" class="primary" onclick={share} disabled={busy !== null}>
-			{busy === 'share' ? 'Preparing…' : shareable ? 'Share' : 'Download'}
+			{busy === 'share' ? 'Making…' : shareable ? 'Share' : 'Download'}
 		</button>
 		{#if status}
 			<p class="status" role="status">{status}</p>

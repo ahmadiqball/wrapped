@@ -6,6 +6,12 @@ export function visibleCards<Stats>(cards: CardDef<Stats>[], stats: Stats): Card
 }
 
 /** File name for one exported card, e.g. `goodreads-2026-03-pace.png`. */
-export function cardFileName(slug: string, year: number, index: number, cardId: string): string {
-	return `${slug}-${year}-${String(index + 1).padStart(2, '0')}-${cardId}.png`;
+export function cardFileName(
+	slug: string,
+	year: number,
+	index: number,
+	cardId: string,
+	ext: 'png' | 'mp4' = 'png'
+): string {
+	return `${slug}-${year}-${String(index + 1).padStart(2, '0')}-${cardId}.${ext}`;
 }

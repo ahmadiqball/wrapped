@@ -30,8 +30,10 @@ next to the upload.
    `goodreads_library_export.csv`.
 4. Open `/goodreads` on this site, choose that file, pick the year, and tap a card.
 5. In the viewer: tap to move on, hold to pause, swipe down to close. **Share** sends the
-   card to Instagram Stories (or anywhere) from a phone; **Save all** downloads every card
-   as a zip.
+   card to Instagram Stories (or anywhere) from a phone as a 6-second moving video (MP4,
+   silent); **Save all** downloads every card's video as a zip. Videos are made in the
+   browser, so they take a few seconds to a minute each. Browsers that can't encode video
+   get still PNGs instead.
 
 No export handy? `/goodreads?sample` loads a sample library.
 
@@ -54,7 +56,9 @@ Only diary entries count, since that's where watch dates are. No export handy?
 Each source in `src/lib/sources/<id>/` is a pipeline: `parse` (file → records) →
 `compute` (records → stats for a year) → optional `enrich` (e.g. covers) → `cards`
 (Svelte components drawn on the shared 1080 × 1920 `CardFrame`). `src/lib/core/` holds
-the frame, the story viewer, and PNG export (single card, share sheet, or a zip of all).
+the frame, the story viewer, and export: moving MP4s (`video.ts`, frame by frame with
+WebCodecs and Mediabunny) or still PNGs (`export.ts`), as a single card, through the share
+sheet, or as a zip of all.
 
 ## Develop
 

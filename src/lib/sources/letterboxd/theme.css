@@ -131,13 +131,14 @@
 	}
 }
 
-/* Poster strips roll up and down like film through a gate (background-position). */
+/* Strips are narrow, so a poster filling one overflows at the sides, not top and bottom:
+   the reel drifts it sideways. */
 @keyframes lb-reel {
 	from {
-		background-position: center 0%;
+		background-position: 32% center;
 	}
 	to {
-		background-position: center 70%;
+		background-position: 68% center;
 	}
 }
 

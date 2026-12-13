@@ -10,7 +10,7 @@ import type { CardDef, Deck } from './types';
  * Wait until everything the capture needs is really there. Skipping this is how you get
  * blank PNGs: fonts not loaded yet, or images still decoding.
  */
-async function waitForAssets(node: HTMLElement): Promise<void> {
+export async function waitForAssets(node: HTMLElement): Promise<void> {
 	await document.fonts.ready;
 
 	const images = [...node.querySelectorAll('img')];
@@ -104,21 +104,22 @@ export function createPngCache<Stats>(deck: Deck<Stats>) {
 
 export type PngCache<Stats> = ReturnType<typeof createPngCache<Stats>>;
 
-/** Zip every card's PNG into one archive. PNGs are already compressed, so store only. */
+/** Zip every card's file (PNG or MP4) into one archive. Both are already compressed, so store only. */
 export async function zipDeck<Stats>(
 	deck: Deck<Stats>,
 	cards: CardDef<Stats>[],
-	pngs: PngCache<Stats>,
-	onProgress?: (done: number, total: number) => void
+	files: { get(card: CardDef<Stats>): Promise<Blob> },
+	onProgress?: (done: number, total: number) => void,
+	ext: 'png' | 'mp4' = 'png'
 ): Promise<Blob> {
-	const files: Record<string, Uint8Array> = {};
+	const entries: Record<string, Uint8Array> = {};
 	for (const [i, card] of cards.entries()) {
-		const blob = await pngs.get(card);
-		files[cardFileName(deck.slug, deck.year, i, card.id)] = new Uint8Array(
+		const blob = await files.get(card);
+		entries[cardFileName(deck.slug, deck.year, i, card.id, ext)] = new Uint8Array(
 			await blob.arrayBuffer()
 		);
 		onProgress?.(i + 1, cards.length);
 	}
-	const zipped = zipSync(files, { level: 0 });
+	const zipped = zipSync(entries, { level: 0 });
 	return new Blob([zipped], { type: 'application/zip' });
 }

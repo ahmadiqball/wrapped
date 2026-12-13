@@ -52,6 +52,7 @@
 		"@fontsource/libre-baskerville": "^5.3.1",
 		"@fontsource/merriweather": "^5.3.1",
 		"fflate": "^0.8.4",
+		"mediabunny": "^1.66.7",
 		"modern-screenshot": "^4.7.0",
 		"papaparse": "^5.7.1"
 	}
