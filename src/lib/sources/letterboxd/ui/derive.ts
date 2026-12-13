@@ -1,5 +1,5 @@
 /** Facts the cards need that depend on `enrich` (runtimes, directors), worked out on demand. */
-import type { FilmRef, LetterboxdStats } from '../types';
+import type { FilmDetails, FilmRef, LetterboxdStats } from '../types';
 
 export { fitFont, fitGrid, fmt, monthName } from '../../goodreads/ui/layout';
 
@@ -83,3 +83,27 @@ export function withPosters(s: LetterboxdStats, films: FilmRef[]): FilmRef[] {
 	const found = films.filter((f) => f.key in s.posters);
 	return found.length ? found : films;
 }
+
+/** Rated films per half star, 0.5 to 5, every step listed even when empty. */
+export function ratingBuckets(s: LetterboxdStats): { rating: number; films: number }[] {
+	return Array.from({ length: 10 }, (_, i) => {
+		const rating = (i + 1) / 2;
+		return { rating, films: s.films.filter((f) => f.rating === rating).length };
+	});
+}
+
+/** Films per detail value (genre or country), most first; needs film details loaded. */
+function tally(s: LetterboxdStats, pick: (d: FilmDetails) => string[]) {
+	const by = new Map<string, FilmRef[]>();
+	for (const f of s.films) {
+		const d = s.details[f.key];
+		if (!d) continue;
+		for (const v of new Set(pick(d))) by.set(v, [...(by.get(v) ?? []), f]);
+	}
+	return [...by]
+		.map(([name, films]) => ({ name, films }))
+		.sort((a, b) => b.films.length - a.films.length || a.name.localeCompare(b.name));
+}
+
+export const genres = (s: LetterboxdStats) => tally(s, (d) => d.genres);
+export const countries = (s: LetterboxdStats) => tally(s, (d) => d.countries);

@@ -65,6 +65,9 @@
 	inset: 0 0 auto 0;
 	height: var(--hero-h, 1380px);
 	overflow: hidden;
+	/* The poster itself fades out before the box ends. A dark overlay alone left a hairline
+	   of poster showing under it at the bottom edge when the card is drawn small. */
+	mask-image: linear-gradient(to bottom, #000 80%, transparent 97%);
 }
 
 .theme-letterboxd .hero::after {

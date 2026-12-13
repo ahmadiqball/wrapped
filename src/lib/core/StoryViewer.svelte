@@ -8,9 +8,9 @@
 	import { fitScale } from './canvas';
 	import { cardFileName, visibleCards } from './deck';
 	import { devTools } from './dev.svelte';
-	import { createPngCache, zipDeck } from './export';
+	import { createPngCache } from './export';
 	import { canRecordVideo, createVideoCache } from './video';
-	import { canShareFiles, download, shareOrDownload } from './share';
+	import { canShareFiles, shareOrDownload, shareOrDownloadAll } from './share';
 	import * as music from './music';
 	import type { Deck } from './types';
 
@@ -46,7 +46,7 @@
 	// svelte-ignore state_referenced_locally
 	let index = $state(start);
 	let held = $state(false);
-	let busy = $state<'share' | 'zip' | null>(null);
+	let busy = $state<'share' | 'all' | null>(null);
 	let status = $state('');
 	let shareable = $state(false);
 
@@ -184,32 +184,30 @@
 	}
 
 	async function saveAll() {
-		busy = 'zip';
+		busy = 'all';
 		try {
 			const moving = video === true;
-			let at = 0;
 			// Counted once: the deck can gain a card mid-way if film details arrive late.
-			const count = cards.length;
-			const files = moving
-				? {
-						get: (c: (typeof cards)[number]) =>
-							videos.get(c, (d, t) => {
-								status = `Making videos: ${at + 1} of ${count}, ${percent(d, t)}%`;
-							})
-					}
-				: pngs;
-			const zip = await zipDeck(
-				deck,
-				cards,
-				files,
-				(done, total) => {
-					at = done;
-					if (!moving) status = `Rendering ${done} of ${total}…`;
-				},
-				moving ? 'mp4' : 'png'
-			);
-			download(zip, `${deck.slug}-${deck.year}-wrapped.zip`);
-			status = moving ? 'Saved all videos.' : 'Saved all cards.';
+			const all = [...cards];
+			const files: { blob: Blob; filename: string }[] = [];
+			for (const [i, c] of all.entries()) {
+				const blob = moving
+					? (videos.peek(c) ??
+						(await videos.get(c, (d, t) => {
+							status = `Making videos: ${i + 1} of ${all.length}, ${percent(d, t)}%`;
+						})))
+					: (pngs.peek(c) ?? (await pngs.get(c)));
+				if (!moving) status = `Rendering ${i + 1} of ${all.length}…`;
+				files.push({
+					blob,
+					filename: cardFileName(deck.slug, deck.year, i, c.id, moving ? 'mp4' : 'png')
+				});
+			}
+			const result = await shareOrDownloadAll(files);
+			const what = moving ? 'videos' : 'cards';
+			status = '';
+			if (result === 'needs-tap') status = `All ${files.length} ${what} ready. Tap Save all again.`;
+			if (result === 'downloaded') status = `Saved all ${files.length} ${what}.`;
 		} catch (err) {
 			if (err instanceof DOMException && err.name === 'AbortError') return;
 			console.error(err);
@@ -333,7 +331,7 @@
 			</button>
 		{/if}
 		<button type="button" class="ghost" onclick={saveAll} disabled={busy !== null}>
-			{busy === 'zip' ? 'Making…' : 'Save all'}
+			{busy === 'all' ? 'Making…' : 'Save all'}
 		</button>
 		<button type="button" class="primary" onclick={share} disabled={busy !== null}>
 			{busy === 'share' ? 'Making…' : shareable ? 'Share' : 'Download'}

@@ -17,7 +17,8 @@ import {
 	wikisOf,
 	type WikidataItem
 } from '#lib/sources/letterboxd/films.ts';
-import { withPosters } from '#lib/sources/letterboxd/ui/derive.ts';
+import { countries, genres, withPosters } from '#lib/sources/letterboxd/ui/derive.ts';
+import { viewerType } from '#lib/sources/letterboxd/ui/type.ts';
 import type { DiaryEntry } from '#lib/sources/letterboxd/types.ts';
 
 const DIR = 'tests/fixtures/letterboxd-sample';
@@ -329,5 +330,46 @@ describe('withPosters', () => {
 
 	it('keeps every film, as title cards, when none has a poster', () => {
 		expect(withPosters({ ...stats, posters: {} }, top)).toEqual(top);
+	});
+});
+
+describe('viewerType', () => {
+	const stats = compute(entries, 2026);
+
+	it('names a type and backs it with a number and films from the year', () => {
+		const t = viewerType(stats);
+		expect(t.name).toMatch(/^The /);
+		expect(t.why).toMatch(/\d/);
+		for (const f of t.proof) expect(stats.films).toContainEqual(f);
+	});
+
+	it('spots a rewatcher', () => {
+		const t = viewerType({ ...stats, rewatches: 30, averageRating: 3.5, streak: null });
+		expect(t.name).toBe('The Rewatcher');
+	});
+});
+
+describe('genres and countries', () => {
+	const stats = compute(entries, 2026);
+	const [a, b, c] = stats.films;
+	const withDetails = {
+		...stats,
+		details: {
+			[a.key]: { runtime: 100, directors: [], genres: ['drama', 'romance'], countries: ['Japan'] },
+			[b.key]: { runtime: 100, directors: [], genres: ['drama', 'drama'], countries: ['France'] },
+			[c.key]: { runtime: 100, directors: [], genres: ['comedy'], countries: ['Japan'] }
+		}
+	};
+
+	it('counts each film once per genre, most first', () => {
+		expect(genres(withDetails).map((g) => [g.name, g.films.length])).toEqual([
+			['drama', 2],
+			['comedy', 1],
+			['romance', 1]
+		]);
+	});
+
+	it('counts countries the same way', () => {
+		expect(countries(withDetails).map((g) => g.name)).toEqual(['Japan', 'France']);
 	});
 });

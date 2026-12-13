@@ -9,7 +9,8 @@ export const SAFE_BOTTOM = 340;
 /** Horizontal breathing room for text. */
 export const SAFE_X = 72;
 
-export const SITE_CREDIT = 'wrapped for anything';
+/** Printed on every card, so anyone who sees a Story knows where to make their own. */
+export const SITE_CREDIT = 'wrapped.ahmadiqball.com';
 
 /** Largest scale at which the card fits in the given box. */
 export function fitScale(width: number, height: number): number {

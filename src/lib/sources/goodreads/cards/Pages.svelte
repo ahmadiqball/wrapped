@@ -3,7 +3,7 @@
 	import type { BookRef, GoodreadsStats } from '../types';
 	import Cover from '../ui/Cover.svelte';
 	import { fitFont, fmt } from '../ui/layout';
-	import { colourOf, look } from '../ui/look';
+	import { look } from '../ui/look';
 	import Backdrop from '../ui/Backdrop.svelte';
 
 	let { stats }: CardProps<GoodreadsStats> = $props();
@@ -18,8 +18,15 @@
 	);
 	const l = $derived(look(stats, p.longest ? [p.longest] : []));
 
-	// Every book with a page count, as a slice of its cover sized by its pages, in reading order.
-	const blocks = $derived(stats.books.filter((b) => b.pages));
+	// Every book with a page count, as a whole cover in one overlapping row, in reading order.
+	const ROW_W = 936;
+	const COVER_W = 150;
+	const shelf = $derived(stats.books.filter((b) => b.pages));
+	// How far each cover sits from the one before: spread over the row, never apart.
+	const step = $derived(
+		shelf.length > 1 ? Math.min(COVER_W + 14, (ROW_W - COVER_W) / (shelf.length - 1)) : 0
+	);
+	const rowW = $derived(COVER_W + step * Math.max(0, shelf.length - 1));
 	// A page a minute is a rough adult reading pace; the label says so.
 	const hours = $derived(Math.round(p.total / 60));
 	const timesLongest = $derived(p.longest?.pages ? Math.floor(p.total / p.longest.pages) : 0);
@@ -37,17 +44,14 @@
 	</h2>
 
 	<div class="strip" data-enter style="--enter-i: 2">
-		<div class="blocks">
-			{#each blocks as book (book.title)}
-				{@const src = book.isbn13 ? stats.covers[book.isbn13] : undefined}
-				<span
-					style:flex-grow={book.pages}
-					style:background-color={colourOf(stats, book)}
-					style:background-image={src ? `url("${src}")` : undefined}
-				></span>
+		<div class="row" style:width="{rowW}px" style:height="{COVER_W * 1.5}px">
+			{#each shelf as book, i (book.title)}
+				<span class="slot" style:left="{i * step}px">
+					<Cover {book} covers={stats.covers} width={COVER_W} />
+				</span>
 			{/each}
 		</div>
-		<p class="note">Every book, as wide as it was long. About {p.perDay} a day.</p>
+		<p class="note">Every book of the year. About {p.perDay} pages a day.</p>
 	</div>
 
 	<div class="facts" data-enter style="--enter-i: 3">
@@ -96,19 +100,14 @@
 		font-size: 92px;
 	}
 
-	.blocks {
-		display: flex;
-		gap: 3px;
-		height: 170px;
-		border-radius: 20px;
-		overflow: hidden;
+	.row {
+		position: relative;
+		max-width: 100%;
 	}
 
-	.blocks span {
-		flex-basis: 0;
-		min-width: 4px;
-		background-position: center;
-		background-size: cover;
+	.slot {
+		position: absolute;
+		top: 0;
 	}
 
 	.note {

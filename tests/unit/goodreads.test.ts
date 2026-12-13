@@ -7,6 +7,7 @@ import {
 	parseGoodreadsCsv
 } from '../../src/lib/sources/goodreads/parse';
 import { compute, readYears, shortTitle } from '../../src/lib/sources/goodreads/compute';
+import { readerType } from '../../src/lib/sources/goodreads/ui/type';
 
 const csv = readFileSync(new URL('../fixtures/goodreads-sample.csv', import.meta.url), 'utf8');
 const books = parseGoodreadsCsv(csv);
@@ -175,5 +176,40 @@ describe('compute', () => {
 		expect(empty.timeMachine).toBeNull();
 		expect(empty.pages.longest).toBeNull();
 		expect(empty.top).toEqual([]);
+	});
+});
+
+describe('readerType', () => {
+	const base = compute(books, 2026);
+
+	it('names a type and backs it with a number and books from the year', () => {
+		const t = readerType(base);
+		expect(t.name).toMatch(/^The /);
+		expect(t.why).toMatch(/\d/);
+		for (const b of t.proof) expect(base.books).toContainEqual(b);
+	});
+
+	it('calls a long-book reader a Marathoner', () => {
+		const long = {
+			...base,
+			averageRating: 3.6,
+			topAuthor: null,
+			hotTake: null,
+			pages: { ...base.pages, total: 9000, counted: 12 }
+		};
+		expect(readerType(long).name).toBe('The Marathoner');
+	});
+
+	it('falls back to Explorer when nothing stands out', () => {
+		const plain = {
+			...base,
+			count: 3,
+			books: base.books.slice(0, 3),
+			averageRating: null,
+			topAuthor: null,
+			hotTake: null,
+			pages: { ...base.pages, total: 900, counted: 3 }
+		};
+		expect(readerType(plain).name).toBe('The Explorer');
 	});
 });

@@ -1,7 +1,7 @@
-<!-- Letterboxd's three dots, then the deck name. -->
+<!-- Three dots, then where the data came from, so a card posted on its own says so. -->
 <span class="mark">
 	<span class="dots"><i class="o"></i><i class="g"></i><i class="b"></i></span>
-	film recap
+	<span><b>letterboxd</b> recap</span>
 </span>
 
 <style>
@@ -9,6 +9,10 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.5em;
+	}
+	b {
+		font-weight: inherit;
+		color: var(--card-fg);
 	}
 	.dots {
 		display: inline-flex;

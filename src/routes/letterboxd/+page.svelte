@@ -57,10 +57,29 @@
 	const stats = $derived<LetterboxdStats | null>(base && { ...base, ...art });
 	const deck = $derived<Deck<LetterboxdStats> | null>(
 		stats && year !== null
-			? { slug: 'letterboxd', year, stats, cards: letterboxd.cards, theme: letterboxd.theme }
+			? {
+					slug: 'letterboxd',
+					year,
+					stats,
+					cards: letterboxd.cards.filter((c) => !hidden.includes(c.id)),
+					theme: letterboxd.theme
+				}
 			: null
 	);
+	/** Cards in the Stories and in Save all. */
 	const cards = $derived(deck ? visibleCards(deck.cards, deck.stats) : []);
+	/** Every card the data allows, hidden or not, for the grid. */
+	const shelf = $derived(stats ? visibleCards(letterboxd.cards, stats) : []);
+
+	/** Cards the person chose to leave out, kept on this device like the wrap itself. */
+	let hidden = $state<string[]>([]);
+	onMount(() => (hidden = restore<string[]>('letterboxd:hidden') ?? []));
+	function toggleCard(id: string) {
+		if (!hidden.includes(id) && cards.length <= 1) return; // keep at least one card
+		hidden = hidden.includes(id) ? hidden.filter((h) => h !== id) : [...hidden, id];
+		if (hidden.length) persist('letterboxd:hidden', hidden);
+		else forget('letterboxd:hidden');
+	}
 
 	// Find posters and details for the year on screen. Ones already found are kept across years.
 	$effect(() => {
@@ -150,7 +169,7 @@
 		coverProgress = null;
 	}
 
-	// Keep what's loaded for this tab (sessionStorage), so a reload doesn't send you back to
+	// Keep what's loaded on this device for a week (localStorage), so a reload doesn't send you back to
 	// the upload. Pictures go in a second entry; if they don't fit, the film details are kept, the posters are fetched again.
 	const SAVED = 'letterboxd';
 	interface Saved {
@@ -319,9 +338,16 @@
 			</div>
 
 			<ul class="muted flex flex-col gap-1 text-sm">
-				<li>Kept in this tab until you close it, so a reload won't lose it.</li>
+				<li>Kept on this device for a week, then cleared. Using another file clears it now.</li>
 				<li>
 					{stats.films.length} films and {stats.entries} diary entries in {year}, {cards.length} cards.
+				</li>
+				<li>
+					Tap <b>Hide</b> on a card to leave it out of the Stories and Save all.{#if hidden.length}<span
+							class="ml-1"
+						>
+							{hidden.length} hidden.
+						</span>{/if}
 				</li>
 				{#if coverProgress && coverProgress.done < coverProgress.total}
 					<li>Finding posters… {coverProgress.done} of {coverProgress.total}</li>
@@ -330,24 +356,37 @@
 		</section>
 
 		<ul class="deck grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4">
-			{#each cards as card, i (card.id)}
+			{#each shelf as card, i (card.id)}
 				{@const Card = card.component}
-				<li>
+				{@const off = hidden.includes(card.id)}
+				<li class="relative" class:off>
 					<button
 						type="button"
 						bind:clientWidth={thumbW}
 						class="thumb block w-full overflow-hidden rounded-2xl"
 						onclick={() => {
+							if (off) return toggleCard(card.id);
 							primeMusic();
-							viewing = i;
+							viewing = cards.findIndex((c) => c.id === card.id);
 						}}
-						aria-label="Open card {i + 1}: {card.id}"
+						aria-label={off
+							? `Show card ${i + 1} again: ${card.id}`
+							: `Open card ${i + 1}: ${card.id}`}
 					>
 						<ScaledCard scale={thumbW / 1080}>
 							<CardFrame theme={deck.theme} year={deck.year}>
 								<Card stats={deck.stats} year={deck.year} />
 							</CardFrame>
 						</ScaledCard>
+					</button>
+					<button
+						type="button"
+						class="hide"
+						aria-pressed={off}
+						disabled={!off && cards.length <= 1}
+						onclick={() => toggleCard(card.id)}
+					>
+						{off ? 'Show' : 'Hide'}
 					</button>
 				</li>
 			{/each}
@@ -387,6 +426,33 @@
 	.deck li .thumb:hover {
 		transform: translateY(-6px) rotate(0deg);
 		box-shadow: 0 22px 40px rgb(80 30 0 / 0.3);
+	}
+	/* Hide/Show pill on each card; a hidden card stays in the grid, faded, to bring back. */
+	.hide {
+		position: absolute;
+		top: 10px;
+		right: 10px;
+		padding: 6px 14px;
+		border: 2px solid var(--color-ink);
+		border-radius: 999px;
+		background: #fff;
+		color: var(--color-ink);
+		font-size: 0.8rem;
+		font-weight: 700;
+		box-shadow: 0 2px 0 var(--color-ink);
+	}
+	.hide:hover {
+		background: var(--color-sun);
+	}
+	.hide:disabled {
+		display: none;
+	}
+	.off .thumb {
+		opacity: 0.35;
+		filter: grayscale(1);
+	}
+	.off .hide {
+		background: var(--color-sun);
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.thumb {

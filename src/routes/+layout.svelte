@@ -11,3 +11,9 @@
 </svelte:head>
 
 {@render children()}
+
+<footer class="muted mx-auto max-w-6xl px-5 pt-2 pb-10 text-center text-sm sm:px-8">
+	Made by
+	<a class="link" href="https://ahmadiqball.com" target="_blank" rel="noopener">ahmadiqball.com</a>
+	· Runs in your browser, nothing is uploaded.
+</footer>

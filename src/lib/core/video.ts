@@ -18,7 +18,7 @@ import { waitForAssets } from './export';
 import type { CardDef, Deck } from './types';
 
 export interface VideoOptions {
-	/** Length of the clip in seconds; matches how long a card stays up in the viewer. */
+	/** Length of the clip in seconds: one classic Story segment, so it posts without being cut. */
 	seconds?: number;
 	fps?: number;
 	onProgress?: (done: number, total: number) => void;
@@ -205,7 +205,7 @@ function stripMotion(node: Node) {
 export async function renderCardVideo<Stats>(
 	deck: Deck<Stats>,
 	card: CardDef<Stats>,
-	{ seconds = 6, fps = 30, onProgress, signal }: VideoOptions = {}
+	{ seconds = 15, fps = 30, onProgress, signal }: VideoOptions = {}
 ): Promise<Blob> {
 	const host = document.createElement('div');
 	host.setAttribute('aria-hidden', 'true');

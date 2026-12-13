@@ -33,6 +33,34 @@ export async function shareOrDownload(blob: Blob, filename: string): Promise<Sha
 	return 'downloaded';
 }
 
+/**
+ * Several card files at once, kept as separate files (no zip). Where the share sheet takes
+ * files they all go in one share, so a phone can save them straight to its photos; else
+ * each one downloads on its own, a moment apart (the browser may ask once to allow it).
+ */
+export async function shareOrDownloadAll(
+	files: { blob: Blob; filename: string }[]
+): Promise<ShareResult> {
+	const asFiles = files.map(
+		({ blob, filename }) => new File([blob], filename, { type: blob.type || 'image/png' })
+	);
+	if (navigator.canShare?.({ files: asFiles })) {
+		try {
+			await navigator.share({ files: asFiles });
+			return 'shared';
+		} catch (err) {
+			if (err instanceof DOMException && err.name === 'AbortError') return 'cancelled';
+			if (err instanceof DOMException && err.name === 'NotAllowedError') return 'needs-tap';
+			throw err;
+		}
+	}
+	for (const [i, { blob, filename }] of files.entries()) {
+		if (i) await new Promise((resolve) => setTimeout(resolve, 400));
+		download(blob, filename);
+	}
+	return 'downloaded';
+}
+
 export function download(blob: Blob, filename: string): void {
 	const url = URL.createObjectURL(blob);
 	const a = document.createElement('a');

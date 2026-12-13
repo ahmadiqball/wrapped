@@ -4,7 +4,7 @@
 
 	Every card carries the source mark and year and the site credit, inside Instagram's safe
 	area, so a card makes sense when posted on its own. By default the mark and year get a
-	band at the top; with `theme.band: 'bottom'` they join the credit in one small line.
+	band at the top; with `theme.band: 'bottom'` they sit above the site address in two small lines.
 
 	Full-bleed backdrops: give an element inside a card the class `bleed` and it covers the
 	whole 1080 × 1920 card behind the content.
@@ -56,9 +56,9 @@
 
 	<footer class="band bottom">
 		{#if !top}
-			<span class="year">{year}</span>&nbsp;<Mark /><span class="dot">·</span>
+			<span class="line"><span class="year">{year}</span>&nbsp;<Mark /></span>
 		{/if}
-		{SITE_CREDIT}
+		<span class="line site">{SITE_CREDIT}</span>
 	</footer>
 </div>
 
@@ -134,8 +134,19 @@
 		--body-top: calc(var(--safe-top) + 24px);
 	}
 
-	.dot {
-		margin: 0 0.6em;
+	/* With the mark in the bottom band, it sits above the site address on its own line. */
+	.band-bottom .bottom {
+		flex-direction: column;
+		justify-content: center;
+		gap: 10px;
+	}
+	.line {
+		display: inline-flex;
+		align-items: center;
+	}
+	.site {
+		text-transform: none;
+		letter-spacing: 0.08em;
 	}
 
 	.body {

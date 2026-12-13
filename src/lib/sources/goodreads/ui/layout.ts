@@ -43,4 +43,14 @@ const MONTHS = [
 
 export const monthName = (i: number) => MONTHS[i];
 
+/** Rated books grouped by stars, five first; every level is listed, even an empty one. */
+export function ratingLevels<B extends { myRating: number | null }>(
+	books: B[]
+): { stars: number; books: B[] }[] {
+	return [5, 4, 3, 2, 1].map((stars) => ({
+		stars,
+		books: books.filter((b) => b.myRating === stars)
+	}));
+}
+
 export const fmt = (n: number) => n.toLocaleString('en-US');

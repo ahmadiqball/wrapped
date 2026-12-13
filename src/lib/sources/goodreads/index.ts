@@ -20,6 +20,10 @@ import TopFive from './cards/TopFive.svelte';
 import HotTake from './cards/HotTake.svelte';
 import Author from './cards/Author.svelte';
 import TimeMachine from './cards/TimeMachine.svelte';
+import Ratings from './cards/Ratings.svelte';
+import Glance from './cards/Glance.svelte';
+import Type from './cards/Type.svelte';
+import { ratingLevels } from './ui/layout';
 import Outro from './cards/Outro.svelte';
 
 const goodreads: WrapSource<GoodreadsBook, GoodreadsStats> = {
@@ -36,9 +40,16 @@ const goodreads: WrapSource<GoodreadsBook, GoodreadsStats> = {
 		{ id: 'pace', component: Pace },
 		{ id: 'book-of-the-year', component: BookOfYear, skip: (s) => s.top.length === 0 },
 		{ id: 'top-5', component: TopFive, skip: (s) => s.top.length < 3 },
+		{
+			id: 'ratings',
+			component: Ratings,
+			skip: (s) => ratingLevels(s.books).reduce((n, l) => n + l.books.length, 0) < 3
+		},
 		{ id: 'hot-take', component: HotTake, skip: (s) => s.hotTake === null },
 		{ id: 'author', component: Author, skip: (s) => s.topAuthor === null },
 		{ id: 'time-machine', component: TimeMachine, skip: (s) => s.timeMachine === null },
+		{ id: 'type', component: Type, skip: (s) => s.count < 3 },
+		{ id: 'at-a-glance', component: Glance, skip: (s) => s.count < 2 },
 		{ id: 'outro', component: Outro }
 	]
 };

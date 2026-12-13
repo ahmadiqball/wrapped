@@ -10,16 +10,27 @@
 
 	let { stats }: { stats: LetterboxdStats } = $props();
 
-	// Enough tiles to cover the card. Stepping by 7 spreads repeats apart in a small library.
-	const tiles = $derived.by(() => {
+	const COLS = 10;
+	const ROWS = 15;
+
+	// Enough tiles to cover the card while the columns slide. Stepping by 7 spreads repeats
+	// apart in a small library.
+	const columns = $derived.by(() => {
 		const all = withPosters(stats, stats.films);
-		return all.length ? Array.from({ length: 130 }, (_, i) => all[(i * 7) % all.length]) : [];
+		if (!all.length) return [];
+		return Array.from({ length: COLS }, (_, c) =>
+			Array.from({ length: ROWS }, (_, r) => all[((r * COLS + c) * 7) % all.length])
+		);
 	});
 </script>
 
 <div class="bleed wall">
-	<div class="tiles moves">
-		{#each tiles as f, i (i)}<Poster {stats} film={f} class="tile" label={false} />{/each}
+	<div class="tiles">
+		{#each columns as column, c (c)}
+			<div class="col moves">
+				{#each column as f, i (i)}<Poster {stats} film={f} class="tile" label={false} />{/each}
+			</div>
+		{/each}
 	</div>
 	<div class="shade moves"></div>
 	<!-- Coloured lights: invisible in exports, they swell and wander in the viewer. -->
@@ -34,22 +45,30 @@
 	.shade {
 		position: absolute;
 		inset: 0;
+		/* Even cover, a touch darker towards the edges, so the wall never shows brighter
+		   at the sides than behind the content. */
 		background: radial-gradient(
-			ellipse 80% 65% at 50% 45%,
-			rgb(20 24 28 / 0.93),
-			rgb(20 24 28 / 0.78)
+			ellipse 90% 75% at 50% 45%,
+			rgb(20 24 28 / 0.86),
+			rgb(20 24 28 / 0.94)
 		);
 	}
 
 	.tiles {
 		position: absolute;
-		top: -420px;
+		top: -760px;
 		left: -360px;
 		display: grid;
 		grid-template-columns: repeat(10, 1fr);
 		gap: 14px;
 		width: 1900px;
 		transform: rotate(-9deg);
+	}
+
+	.col {
+		display: flex;
+		flex-direction: column;
+		gap: 14px;
 	}
 
 	.tiles :global(.tile) {
@@ -85,11 +104,16 @@
 		background: #40bcf4;
 	}
 
-	:global(.animate) .tiles {
-		animation: pan 22s ease-in-out infinite alternate;
+	/* Neighbouring columns slide opposite ways, like reels passing each other. */
+	:global(.animate) .col {
+		animation: pan 7s ease-in-out infinite alternate;
 	}
 
-	/* The shade lifts and settles, so the posters behind glow up and fade back. */
+	:global(.animate) .col:nth-child(even) {
+		animation-direction: alternate-reverse;
+	}
+
+	/* The shade lifts a little and settles, so the posters breathe without the edges flaring. */
 	:global(.animate) .shade {
 		animation: shade 5s ease-in-out infinite alternate;
 	}
@@ -110,13 +134,16 @@
 
 	@keyframes shade {
 		to {
-			opacity: 0.72;
+			opacity: 0.9;
 		}
 	}
 
 	@keyframes pan {
+		from {
+			transform: translateY(-260px);
+		}
 		to {
-			transform: rotate(-9deg) translateY(-220px);
+			transform: translateY(260px);
 		}
 	}
 </style>

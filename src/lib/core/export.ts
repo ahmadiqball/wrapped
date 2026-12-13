@@ -1,9 +1,7 @@
 import { mount, tick, unmount } from 'svelte';
 import { domToBlob } from 'modern-screenshot';
-import { zipSync } from 'fflate';
 import ExportHost from './ExportHost.svelte';
 import { CARD_H, CARD_W } from './canvas';
-import { cardFileName } from './deck';
 import type { CardDef, Deck } from './types';
 
 /**
@@ -103,23 +101,3 @@ export function createPngCache<Stats>(deck: Deck<Stats>) {
 }
 
 export type PngCache<Stats> = ReturnType<typeof createPngCache<Stats>>;
-
-/** Zip every card's file (PNG or MP4) into one archive. Both are already compressed, so store only. */
-export async function zipDeck<Stats>(
-	deck: Deck<Stats>,
-	cards: CardDef<Stats>[],
-	files: { get(card: CardDef<Stats>): Promise<Blob> },
-	onProgress?: (done: number, total: number) => void,
-	ext: 'png' | 'mp4' = 'png'
-): Promise<Blob> {
-	const entries: Record<string, Uint8Array> = {};
-	for (const [i, card] of cards.entries()) {
-		const blob = await files.get(card);
-		entries[cardFileName(deck.slug, deck.year, i, card.id, ext)] = new Uint8Array(
-			await blob.arrayBuffer()
-		);
-		onProgress?.(i + 1, cards.length);
-	}
-	const zipped = zipSync(entries, { level: 0 });
-	return new Blob([zipped], { type: 'application/zip' });
-}

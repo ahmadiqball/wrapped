@@ -30,10 +30,11 @@ next to the upload.
    `goodreads_library_export.csv`.
 4. Open `/goodreads` on this site, choose that file, pick the year, and tap a card.
 5. In the viewer: tap to move on, hold to pause, swipe down to close. **Share** sends the
-   card to Instagram Stories (or anywhere) from a phone as a 6-second moving video (MP4,
-   silent); **Save all** downloads every card's video as a zip. Videos are made in the
-   browser, so they take a few seconds to a minute each. Browsers that can't encode video
-   get still PNGs instead.
+   card to Instagram Stories (or anywhere) from a phone as a 15-second moving video (MP4,
+   silent); **Save all** gives every card's video as separate files (on a phone, through the share
+   sheet, so they can go straight to your photos). Videos are made in the
+   browser, so they take about half a minute to two minutes each. Browsers that can't encode video
+   get still PNGs instead. Tap **Hide** on a card in the deck view to leave it out of the Stories and Save all.
 
 No export handy? `/goodreads?sample` loads a sample library.
 
@@ -45,7 +46,7 @@ No export handy? `/goodreads?sample` loads a sample library.
    **Export your data**. A ZIP downloads.
 3. Open `/letterboxd` on this site and choose the ZIP as it is (no need to unzip). A bare
    `diary.csv` works too, without likes.
-4. Cards appear at once; posters fill in as they're found. The hours and director cards
+4. Cards appear at once; posters fill in as they're found. The hours, director and genres cards
    appear once film details have loaded.
 
 Only diary entries count, since that's where watch dates are. No export handy?
@@ -58,7 +59,7 @@ Each source in `src/lib/sources/<id>/` is a pipeline: `parse` (file → records)
 (Svelte components drawn on the shared 1080 × 1920 `CardFrame`). `src/lib/core/` holds
 the frame, the story viewer, and export: moving MP4s (`video.ts`, frame by frame with
 WebCodecs and Mediabunny) or still PNGs (`export.ts`), as a single card, through the share
-sheet, or as a zip of all.
+sheet, or all of them at once as separate files.
 
 ## Develop
 
