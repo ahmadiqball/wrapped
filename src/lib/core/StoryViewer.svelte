@@ -10,6 +10,7 @@
 	import { devTools } from './dev.svelte';
 	import { createPngCache, zipDeck } from './export';
 	import { canShareFiles, download, shareOrDownload } from './share';
+	import * as music from './music';
 	import type { Deck } from './types';
 
 	interface Props {
@@ -19,9 +20,11 @@
 		duration?: number;
 		/** Card to open on. */
 		start?: number;
+		/** Soundtrack, looped while the viewer is open. */
+		music?: string;
 	}
 
-	let { deck, onclose, duration = 6, start = 0 }: Props = $props();
+	let { deck, onclose, duration = 6, start = 0, music: track }: Props = $props();
 
 	const cards = $derived(visibleCards(deck.cards, deck.stats));
 	const pngs = $derived(createPngCache(deck));
@@ -46,6 +49,25 @@
 	let touch: { x: number; y: number; t: number } | null = null;
 	let holdTimer: ReturnType<typeof setTimeout> | undefined;
 	let dragY = $state(0);
+
+	// Soundtrack: starts with the viewer, stops when it closes. If the browser won't start
+	// sound without a tap, a "Tap for sound" button shows instead.
+	let muted = $state(false);
+	let blocked = $state(false);
+	$effect(() => {
+		if (!track) return;
+		const src = track;
+		void music.play(src).then((ok) => (blocked = !ok));
+		return () => music.stop();
+	});
+
+	function toggleSound() {
+		if (blocked && track) {
+			void music.play(track).then((ok) => (blocked = !ok));
+			muted = false;
+		} else muted = !muted;
+		music.setMuted(muted);
+	}
 
 	$effect(() => {
 		shareable = canShareFiles();
@@ -200,7 +222,47 @@
 				{/each}
 			</div>
 
-			<button class="close" type="button" aria-label="Close" onclick={onclose}>
+			{#if track}
+				<button
+					class="sound"
+					class:hint={blocked}
+					type="button"
+					aria-label={blocked ? 'Play the music' : muted ? 'Turn the music on' : 'Mute the music'}
+					onpointerdown={(e) => e.stopPropagation()}
+					onpointerup={(e) => e.stopPropagation()}
+					onclick={toggleSound}
+				>
+					<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+						<path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" />
+						{#if muted || blocked}
+							<path
+								d="M16 9l5 6M21 9l-5 6"
+								stroke="currentColor"
+								stroke-width="2"
+								stroke-linecap="round"
+							/>
+						{:else}
+							<path
+								d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"
+								stroke="currentColor"
+								stroke-width="2"
+								fill="none"
+								stroke-linecap="round"
+							/>
+						{/if}
+					</svg>
+					{#if blocked}<span>Tap for sound</span>{/if}
+				</button>
+			{/if}
+
+			<button
+				class="close"
+				type="button"
+				aria-label="Close"
+				onpointerdown={(e) => e.stopPropagation()}
+				onpointerup={(e) => e.stopPropagation()}
+				onclick={onclose}
+			>
 				<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
 					<path
 						d="M6 6l12 12M18 6L6 18"
@@ -374,6 +436,77 @@
 	@media (prefers-reduced-motion: reduce) {
 		.fill.running {
 			animation-duration: calc(var(--duration) * 1.5);
+		}
+	}
+	/* Opening: the dark backdrop opens out from the middle and the first card zooms up into place. */
+	.viewer {
+		animation: viewer-open 520ms cubic-bezier(0.3, 0.7, 0.2, 1) both;
+	}
+	.viewer .tap-area {
+		animation: card-zoom 760ms cubic-bezier(0.2, 1.25, 0.35, 1) both;
+	}
+	.viewer .actions {
+		animation: actions-in 400ms 380ms ease-out both;
+	}
+	@keyframes viewer-open {
+		from {
+			clip-path: circle(0% at 50% 50%);
+			background: rgb(0 0 0 / 0.4);
+		}
+		to {
+			clip-path: circle(75% at 50% 50%);
+		}
+	}
+	@keyframes card-zoom {
+		from {
+			transform: scale(0.35) rotate(-10deg);
+			opacity: 0;
+			border-radius: 40px;
+		}
+		60% {
+			opacity: 1;
+		}
+	}
+	@keyframes actions-in {
+		from {
+			transform: translateY(24px);
+			opacity: 0;
+		}
+	}
+
+	.sound {
+		position: absolute;
+		top: 22px;
+		right: 54px;
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		height: 40px;
+		min-width: 40px;
+		justify-content: center;
+		border-radius: 999px;
+		color: #fff;
+		filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.6));
+	}
+	.sound.hint {
+		padding: 0 14px 0 10px;
+		background: rgb(0 0 0 / 0.55);
+		font: 600 14px/1 var(--font-ui);
+		filter: none;
+		animation: hint 1.6s ease-in-out infinite;
+	}
+	@keyframes hint {
+		50% {
+			transform: scale(1.06);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.viewer,
+		.viewer .tap-area,
+		.viewer .actions,
+		.sound.hint {
+			animation: none;
 		}
 	}
 </style>

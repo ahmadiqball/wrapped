@@ -1,10 +1,17 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { untrack } from 'svelte';
+	import { onMount, untrack } from 'svelte';
+	import { forget, persist, restore } from '#lib/core/session.ts';
 	import CardFrame from '#lib/core/CardFrame.svelte';
 	import ScaledCard from '#lib/core/ScaledCard.svelte';
 	import StoryViewer from '#lib/core/StoryViewer.svelte';
+	import DropZone from '#lib/site/DropZone.svelte';
+	import SiteHeader from '#lib/site/SiteHeader.svelte';
+	import Steps from '#lib/site/Steps.svelte';
+	import UploadLayout from '#lib/site/UploadLayout.svelte';
+	import Preparing from '#lib/site/Preparing.svelte';
+	import * as music from '#lib/core/music.ts';
+	import { goodreadsFrames, soundtrack } from '#lib/site/previews.ts';
 	import { visibleCards } from '#lib/core/deck.ts';
 	import type { Deck } from '#lib/core/types.ts';
 	import goodreads, {
@@ -17,12 +24,18 @@
 	let records = $state.raw<GoodreadsBook[] | null>(null);
 	let isSample = $state(false);
 	let error = $state('');
-	let dragging = $state(false);
 	let picked = $state<number | null>(null);
 	/** Covers and their colours, kept across years so switching year doesn't refetch. */
 	let art = $state.raw<Pick<GoodreadsStats, 'covers' | 'tones'>>({ covers: {}, tones: {} });
 	let coverProgress = $state<{ done: number; total: number } | null>(null);
 	let viewing = $state<number | null>(null);
+	/** Covers or posters for the year on screen are all in (or given up on). */
+	let enriched = $state(false);
+	/** A file was just chosen: show the loading screen, then open the Stories by themselves. */
+	let autoplay = $state(false);
+	/** Keeps the loading screen under the Stories while they zoom open, so the grid doesn't flash. */
+	let curtain = $state(false);
+	const track = soundtrack.goodreads;
 	let thumbW = $state(0);
 
 	const years = $derived(records ? readYears(records) : []);
@@ -42,6 +55,7 @@
 		let cancelled = false;
 		// Read art untracked: writing it below must not re-run this effect.
 		const known = untrack(() => art);
+		enriched = false;
 		// Show covers as they arrive, batched so the cards re-render a few times a second at most.
 		let pending: typeof art | null = null;
 		let timer: ReturnType<typeof setTimeout> | undefined;
@@ -61,6 +75,8 @@
 				clearTimeout(timer);
 				pending = { covers: s.covers, tones: s.tones };
 				flush();
+				saveArt(art);
+				if (!cancelled) enriched = true;
 			});
 		return () => {
 			cancelled = true;
@@ -68,7 +84,7 @@
 		};
 	});
 
-	async function load(file: File, sample = false) {
+	async function load(file: File, sample = false, play = true) {
 		error = '';
 		try {
 			const parsed = await goodreads.parse(file);
@@ -76,6 +92,7 @@
 				throw new Error('No books on your "read" shelf in this file.');
 			}
 			records = parsed;
+			autoplay = play;
 			isSample = sample;
 			picked = null;
 		} catch (err) {
@@ -83,56 +100,86 @@
 		}
 	}
 
-	async function loadSample() {
+	async function loadSample(play = true) {
 		const res = await fetch(sampleUrl);
-		await load(new File([await res.blob()], 'goodreads-sample.csv', { type: 'text/csv' }), true);
+		await load(
+			new File([await res.blob()], 'goodreads-sample.csv', { type: 'text/csv' }),
+			true,
+			play
+		);
 	}
 
-	function onchange(e: Event & { currentTarget: HTMLInputElement }) {
-		const file = e.currentTarget.files?.[0];
-		if (file) void load(file);
-	}
+	$effect(() => {
+		if (!autoplay || !enriched || !deck) return;
+		void document.fonts.ready.then(() => {
+			if (!autoplay) return;
+			autoplay = false;
+			curtain = true;
+			viewing = 0;
+			setTimeout(() => (curtain = false), 800);
+		});
+	});
 
-	function ondrop(e: DragEvent) {
-		e.preventDefault();
-		dragging = false;
-		const file = e.dataTransfer?.files[0];
-		if (file) void load(file);
+	/** Taps that will lead to the Stories also unlock sound for them (see music.ts). */
+	function primeMusic() {
+		if (track) music.prime(track);
 	}
 
 	function reset() {
+		forget(SAVED, `${SAVED}:art`);
+		autoplay = false;
 		records = null;
 		isSample = false;
 		coverProgress = null;
 	}
 
-	const steps = [signIn, openExport, download, drop];
+	// Keep what's loaded for this tab (sessionStorage), so a reload doesn't send you back to
+	// the upload. Pictures go in a second entry; if they don't fit, the covers are fetched again.
+	const SAVED = 'goodreads';
+	interface Saved {
+		records: GoodreadsBook[];
+		isSample: boolean;
+		picked: number | null;
+	}
+	let restored = $state(false);
+
+	onMount(() => {
+		const saved = restore<Saved>(SAVED);
+		if (saved?.records.length) {
+			records = saved.records;
+			isSample = saved.isSample;
+			picked = saved.picked;
+			const savedArt = restore<typeof art>(`${SAVED}:art`);
+			if (savedArt) art = savedArt;
+		}
+		restored = true;
+	});
 
 	$effect(() => {
-		if (page.url.searchParams.has('sample') && !records) void loadSample();
+		if (restored && records) persist(SAVED, { records, isSample, picked } satisfies Saved);
+	});
+
+	function saveArt(a: typeof art) {
+		if (!persist(`${SAVED}:art`, a)) persist(`${SAVED}:art`, { covers: {}, tones: {} });
+	}
+
+	const howTo = [signIn, openExport, download, drop];
+
+	$effect(() => {
+		if (restored && page.url.searchParams.has('sample') && !records) void loadSample(false);
 	});
 </script>
 
 {#snippet signIn()}
 	Sign in at
-	<a
-		class="font-semibold text-white underline underline-offset-4"
-		href="https://www.goodreads.com/user/sign_in"
-		target="_blank"
-		rel="noreferrer"
-	>
+	<a class="link" href="https://www.goodreads.com/user/sign_in" target="_blank" rel="noreferrer">
 		goodreads.com
 	</a> in your browser.
 {/snippet}
 
 {#snippet openExport()}
 	Open
-	<a
-		class="font-semibold text-white underline underline-offset-4"
-		href="https://www.goodreads.com/review/import"
-		target="_blank"
-		rel="noreferrer"
-	>
+	<a class="link" href="https://www.goodreads.com/review/import" target="_blank" rel="noreferrer">
 		goodreads.com/review/import
 	</a>
 	and press <b>Export Library</b> at the top.
@@ -140,7 +187,8 @@
 
 {#snippet download()}
 	Wait for the link <b>Your export from …</b> to appear under the button (refresh if it takes a
-	while), then tap it to download <code class="text-white">goodreads_library_export.csv</code>.
+	while), then tap it to download
+	<code class="font-semibold break-all">goodreads_library_export.csv</code>.
 {/snippet}
 
 {#snippet drop()}
@@ -155,74 +203,60 @@
 	/>
 </svelte:head>
 
-<main class="mx-auto flex min-h-dvh max-w-5xl flex-col gap-8 px-5 py-10 sm:px-8">
-	<a href={resolve('/')} class="text-sm text-white/50 hover:text-white">← All sources</a>
-
-	<header class="flex flex-col gap-2">
-		<h1 class="text-4xl font-bold tracking-tight">Your year in books</h1>
-		<p class="text-white/60">From your Goodreads library export, as Instagram Story cards.</p>
-	</header>
+<main class="mx-auto flex min-h-dvh max-w-6xl flex-col gap-8 px-5 pt-4 pb-16 sm:px-8">
+	<SiteHeader />
 
 	{#if !records}
-		<section class="flex flex-col gap-4">
-			<h2 class="text-lg font-semibold">Get your Goodreads file (about a minute)</h2>
-			<ol class="flex flex-col gap-3">
-				{#each steps as step, i (i)}
-					<li class="flex gap-4">
-						<span
-							class="grid size-8 flex-none place-items-center rounded-full bg-white/10 text-sm font-bold"
-						>
-							{i + 1}
-						</span>
-						<span class="pt-1 text-white/80">{@render step()}</span>
-					</li>
-				{/each}
-			</ol>
-			<p class="text-sm text-white/50">
-				On a phone, use your browser, not the Goodreads app: the app can't export. If the page has
-				no Export button, switch the browser to its desktop site.
-			</p>
-		</section>
-
-		<section class="flex flex-col gap-4">
-			<label
-				class="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-3xl border-2 border-dashed px-6 py-14 text-center transition-colors {dragging
-					? 'border-white bg-white/5'
-					: 'border-white/20 hover:border-white/40'}"
-				ondragover={(e) => {
-					e.preventDefault();
-					dragging = true;
-				}}
-				ondragleave={() => (dragging = false)}
-				{ondrop}
-			>
-				<span class="text-xl font-semibold">Choose your Goodreads CSV</span>
-				<span class="text-white/50">or drop it here</span>
-				<input type="file" accept={goodreads.accept} class="sr-only" {onchange} />
-			</label>
-
-			<p class="text-sm text-white/60">The file never leaves your browser.</p>
-			<p class="text-sm text-white/50">
-				Covers are looked up on Open Library by ISBN, so Open Library sees which books you read this
-				year, but not your ratings, dates or anything else in the file.
-			</p>
-
-			<button
-				type="button"
-				class="self-start rounded-full bg-white/10 px-5 py-2.5 text-sm font-semibold hover:bg-white/20"
-				onclick={loadSample}
-			>
-				No export handy? Try a sample library
-			</button>
-
-			{#if error}
-				<p role="alert" class="rounded-xl bg-red-500/15 px-4 py-3 text-red-200">{error}</p>
-			{/if}
-		</section>
+		<UploadLayout
+			title={['Your year in', 'books.']}
+			lede="From your Goodreads library export, in the colours of your covers."
+			frames={goodreadsFrames}
+		>
+			{#snippet steps()}
+				<h2 class="text-2xl font-bold tracking-tight">Get your Goodreads file</h2>
+				<Steps steps={howTo} />
+				<p class="muted text-sm">
+					On a phone, use your browser, not the Goodreads app: the app can't export. If the page has
+					no Export button, switch the browser to its desktop site.
+				</p>
+			{/snippet}
+			{#snippet action()}
+				<DropZone
+					label="Choose your Goodreads CSV"
+					accept={goodreads.accept}
+					onpick={primeMusic}
+					onfile={(f: File) => void load(f)}
+				/>
+				<button
+					type="button"
+					class="btn-ghost self-start"
+					onclick={() => {
+						primeMusic();
+						void loadSample();
+					}}
+				>
+					No export handy? Try a sample library →
+				</button>
+				{#if error}
+					<p role="alert" class="rounded-2xl bg-coral/15 px-4 py-3 font-medium text-[#8a1f0a]">
+						{error}
+					</p>
+				{/if}
+				<p class="muted text-sm">
+					Covers are looked up on Open Library by ISBN, so Open Library sees which books you read
+					this year, but not your ratings, dates or anything else in the file.
+				</p>
+			{/snippet}
+		</UploadLayout>
 	{:else if deck && stats}
-		<section class="flex flex-col gap-4">
+		<section class="flex flex-col gap-5">
+			<h1 class="text-[clamp(2.25rem,7vw,3.5rem)] leading-[0.95] font-bold tracking-[-0.04em]">
+				Your {year} in <span class="text-coral">books.</span>
+			</h1>
 			{#if isSample}
-				<p class="rounded-xl bg-amber-300/10 px-4 py-3 text-sm text-amber-100">
+				<p
+					class="-rotate-1 self-start rounded-2xl bg-sun px-4 py-3 text-sm font-medium shadow-[3px_3px_0_var(--color-ink)]"
+				>
 					Sample library: real books and covers, made-up ratings and dates.
 				</p>
 			{/if}
@@ -230,18 +264,21 @@
 			<div class="flex flex-wrap items-center gap-3">
 				<button
 					type="button"
-					class="rounded-full bg-white px-6 py-3 font-semibold text-black"
-					onclick={() => (viewing = 0)}
+					class="btn"
+					onclick={() => {
+						primeMusic();
+						viewing = 0;
+					}}
 					disabled={stats.count === 0}
 				>
-					Open as Stories
+					<span aria-hidden="true">▶</span> Open as Stories
 				</button>
 
 				{#if years.length > 1}
-					<label class="flex items-center gap-2 text-sm text-white/70">
+					<label class="flex items-center gap-2 font-semibold">
 						Year
 						<select
-							class="rounded-full bg-white/10 px-4 py-2.5 text-white"
+							class="min-h-11 rounded-full bg-white px-4 font-bold shadow-[inset_0_0_0_2px_var(--color-ink)]"
 							value={year}
 							onchange={(e) => (picked = Number(e.currentTarget.value))}
 						>
@@ -250,12 +287,13 @@
 					</label>
 				{/if}
 
-				<button type="button" class="text-sm text-white/50 hover:text-white" onclick={reset}>
+				<button type="button" class="link min-h-11 px-2 text-sm" onclick={reset}>
 					Use another file
 				</button>
 			</div>
 
-			<ul class="flex flex-col gap-1 text-sm text-white/50">
+			<ul class="muted flex flex-col gap-1 text-sm">
+				<li>Kept in this tab until you close it, so a reload won't lose it.</li>
 				<li>{stats.count} books read in {year}, {cards.length} cards.</li>
 				{#if stats.skippedNoDate > 0}
 					<li>
@@ -270,15 +308,18 @@
 			</ul>
 		</section>
 
-		<ul class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+		<ul class="deck grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4">
 			{#each cards as card, i (card.id)}
 				{@const Card = card.component}
 				<li>
 					<button
 						type="button"
 						bind:clientWidth={thumbW}
-						class="block w-full overflow-hidden rounded-xl ring-1 ring-white/10 transition hover:ring-white/40"
-						onclick={() => (viewing = i)}
+						class="thumb block w-full overflow-hidden rounded-2xl"
+						onclick={() => {
+							primeMusic();
+							viewing = i;
+						}}
 						aria-label="Open card {i + 1}: {card.id}"
 					>
 						<ScaledCard scale={thumbW / 1080}>
@@ -293,6 +334,42 @@
 	{/if}
 </main>
 
-{#if deck && viewing !== null}
-	<StoryViewer {deck} start={viewing} onclose={() => (viewing = null)} />
+{#if autoplay || curtain}
+	<Preparing
+		what="covers"
+		progress={coverProgress}
+		onskip={() => {
+			autoplay = false;
+			if (deck) viewing = 0;
+		}}
+	/>
 {/if}
+
+{#if deck && viewing !== null}
+	<StoryViewer {deck} start={viewing} music={track} onclose={() => (viewing = null)} />
+{/if}
+
+<style>
+	/* Cards lie a little crooked on the table and straighten when you point at one. */
+	.thumb {
+		box-shadow: 0 14px 30px rgb(80 30 0 / 0.22);
+		transition:
+			transform 0.2s,
+			box-shadow 0.2s;
+	}
+	.deck li:nth-child(odd) .thumb {
+		transform: rotate(-1.5deg);
+	}
+	.deck li:nth-child(even) .thumb {
+		transform: rotate(1.5deg);
+	}
+	.deck li .thumb:hover {
+		transform: translateY(-6px) rotate(0deg);
+		box-shadow: 0 22px 40px rgb(80 30 0 / 0.3);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.thumb {
+			transition: none;
+		}
+	}
+</style>

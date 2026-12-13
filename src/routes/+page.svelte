@@ -1,16 +1,36 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import Logo from '#lib/site/Logo.svelte';
+	import Phone from '#lib/site/Phone.svelte';
+	import { goodreadsFrames, letterboxdFrames } from '#lib/site/previews.ts';
 
-	// Sources become links as their routes land (M2 Goodreads, M3 Strava, M5 Letterboxd).
+	// Books and films take turns on the phone.
+	const mixed = goodreadsFrames.flatMap((g, i) => [letterboxdFrames[i], g]).slice(0, 6);
+
+	// Sources become links as their routes land (M3 Strava next).
 	const sources = [
 		{
 			id: 'goodreads',
 			name: 'Goodreads',
-			blurb: 'Your year in books, in the colours of your covers.',
-			href: resolve('/goodreads')
+			blurb: 'Your year in books',
+			href: resolve('/goodreads'),
+			peek: [goodreadsFrames[0], goodreadsFrames[2]],
+			tone: 'bg-linear-160 from-sun to-[#ff9a3c]'
 		},
-		{ id: 'strava', name: 'Strava', blurb: 'Your year in sport, as a race bib.' },
-		{ id: 'letterboxd', name: 'Letterboxd', blurb: 'Your year in film.' }
+		{
+			id: 'letterboxd',
+			name: 'Letterboxd',
+			blurb: 'Your year in film',
+			href: resolve('/letterboxd'),
+			peek: [letterboxdFrames[1], letterboxdFrames[3]],
+			tone: 'bg-linear-160 from-coral to-[#d9365f] text-white'
+		}
+	];
+
+	const how = [
+		'Export your data from the site. About a minute.',
+		'Drop the file here. It never leaves your browser.',
+		'Tap through your Stories, then share or save them.'
 	];
 </script>
 
@@ -22,42 +42,172 @@
 	/>
 </svelte:head>
 
-<main class="mx-auto flex min-h-dvh max-w-xl flex-col gap-10 px-6 py-16">
-	<header class="flex flex-col gap-3">
-		<h1 class="text-4xl font-bold tracking-tight">Wrapped for anything</h1>
-		<p class="text-lg text-white/70">
-			Your year-end wrap as Story cards, made from your own data export. Everything is parsed and
-			drawn in your browser; nothing is uploaded.
-		</p>
-	</header>
+<main class="mx-auto flex min-h-dvh max-w-6xl flex-col gap-10 px-5 pt-4 pb-16 sm:px-8">
+	<header class="flex min-h-12 items-center"><Logo /></header>
 
-	<ul class="flex flex-col gap-3">
-		{#each sources as source (source.id)}
-			{@const inner = { name: source.name, blurb: source.blurb }}
+	<section class="hero">
+		<div class="flex flex-col items-center gap-5 text-center lg:items-start lg:text-left">
+			<h1 class="text-[clamp(2.9rem,10vw,6rem)] leading-[0.92] font-bold tracking-[-0.045em]">
+				Your year,<br />as <span class="text-coral">Stories.</span>
+			</h1>
+			<p class="muted max-w-[34ch] text-lg leading-snug sm:text-xl">
+				Books from Goodreads, films from Letterboxd. Drop in your export and tap through your year,
+				ready for Instagram. Nothing is uploaded.
+			</p>
+			<div class="flex flex-wrap justify-center gap-3 lg:justify-start">
+				<a class="btn" href={resolve('/goodreads')}>Make my books wrap</a>
+				<a class="btn-ghost" href={resolve('/letterboxd')}>Make my film wrap</a>
+			</div>
+		</div>
+
+		<div class="stage">
+			<img class="side left" src={goodreadsFrames[1].src} alt="" />
+			<img class="side right" src={letterboxdFrames[2].src} alt="" />
+			<div class="relative w-[13.5rem] sm:w-60"><Phone frames={mixed} every={2800} /></div>
+		</div>
+	</section>
+
+	<ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+		{#each sources as s (s.id)}
 			<li>
-				{#if 'href' in source}
-					<a
-						href={source.href}
-						class="flex items-center justify-between rounded-2xl border border-white/15 px-5 py-4 transition-colors hover:border-white/40 hover:bg-white/5"
-					>
-						<span class="flex flex-col">
-							<span class="text-xl font-semibold">{inner.name}</span>
-							<span class="text-white/60">{inner.blurb}</span>
-						</span>
-						<span aria-hidden="true" class="text-xl">→</span>
-					</a>
-				{:else}
-					<div
-						class="flex items-center justify-between rounded-2xl border border-white/10 px-5 py-4 opacity-50"
-					>
-						<span class="flex flex-col">
-							<span class="text-xl font-semibold">{inner.name}</span>
-							<span class="text-white/60">{inner.blurb}</span>
-						</span>
-						<span class="text-sm text-white/50">soon</span>
-					</div>
-				{/if}
+				<a href={s.href} class="source {s.tone}">
+					<span class="go" aria-hidden="true">→</span>
+					<span class="peek" aria-hidden="true">
+						{#each s.peek as p (p.src)}<img src={p.src} alt="" />{/each}
+					</span>
+					<b class="text-[1.75rem] tracking-[-0.03em]">{s.name}</b>
+					<span class="relative opacity-85">{s.blurb}</span>
+				</a>
 			</li>
 		{/each}
+		<li class="sm:col-span-2 lg:col-span-1">
+			<div class="source soon">
+				<span class="go">soon</span>
+				<b class="text-[1.75rem] tracking-[-0.03em]">Strava</b>
+				<span>Your year in sport</span>
+			</div>
+		</li>
 	</ul>
+
+	<section class="grid gap-4 md:grid-cols-3" aria-label="How it works">
+		{#each how as step, i (i)}
+			<p class="flex gap-3.5 leading-snug">
+				<span
+					class="grid size-9 flex-none -rotate-6 place-items-center rounded-full bg-sun text-lg font-bold"
+					aria-hidden="true"
+				>
+					{i + 1}
+				</span>
+				<span class="pt-1.5">{step}</span>
+			</p>
+		{/each}
+	</section>
 </main>
+
+<style>
+	.hero {
+		display: grid;
+		gap: 2.5rem;
+		justify-items: center;
+		padding-top: 0.5rem;
+	}
+	.stage {
+		position: relative;
+		display: grid;
+		place-items: center;
+	}
+	.side {
+		position: absolute;
+		top: 12%;
+		width: 9rem;
+		border-radius: 0.75rem;
+		box-shadow: 0 20px 40px rgb(80 30 0 / 0.3);
+	}
+	.side.left {
+		right: calc(50% + 4.5rem);
+		rotate: -9deg;
+	}
+	.side.right {
+		left: calc(50% + 4.5rem);
+		rotate: 9deg;
+	}
+	@media (min-width: 64rem) {
+		.hero {
+			grid-template-columns: 1.15fr 1fr;
+			align-items: center;
+			justify-items: start;
+			padding: 2rem 0 1rem;
+		}
+		.stage {
+			justify-self: center;
+		}
+	}
+
+	.source {
+		position: relative;
+		display: flex;
+		min-height: 10.5rem;
+		flex-direction: column;
+		justify-content: flex-end;
+		overflow: hidden;
+		border-radius: 1.6rem;
+		padding: 1.25rem;
+		transition:
+			transform 0.2s,
+			box-shadow 0.2s;
+	}
+	a.source:hover {
+		transform: translateY(-4px) rotate(-1deg);
+		box-shadow: 0 14px 30px rgb(80 30 0 / 0.25);
+	}
+	.source b,
+	.source > span:last-child {
+		position: relative;
+		text-shadow: 0 1px 12px rgb(0 0 0 / 0.12);
+	}
+	.go {
+		position: absolute;
+		top: 1.25rem;
+		left: 1.25rem;
+		display: grid;
+		min-width: 2.75rem;
+		height: 2.75rem;
+		place-items: center;
+		border-radius: 999px;
+		background: var(--color-ink);
+		color: #fff;
+		font-size: 1.3rem;
+		font-weight: 700;
+	}
+	.peek {
+		position: absolute;
+		top: -1.25rem;
+		right: -0.75rem;
+		display: flex;
+		gap: 0.5rem;
+		rotate: -8deg;
+		transition: rotate 0.3s;
+	}
+	a.source:hover .peek {
+		rotate: -4deg;
+	}
+	.peek img {
+		width: 5.75rem;
+		border-radius: 0.6rem;
+		box-shadow: 0 10px 30px rgb(0 0 0 / 0.35);
+	}
+	.soon {
+		border: 2px dashed rgb(34 26 16 / 0.3);
+		color: rgb(34 26 16 / 0.6);
+	}
+	.soon .go {
+		padding: 0 0.9rem;
+		font-size: 0.85rem;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.source,
+		.peek {
+			transition: none;
+		}
+	}
+</style>
