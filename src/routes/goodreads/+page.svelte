@@ -106,10 +106,46 @@
 		coverProgress = null;
 	}
 
+	const steps = [signIn, openExport, download, drop];
+
 	$effect(() => {
 		if (page.url.searchParams.has('sample') && !records) void loadSample();
 	});
 </script>
+
+{#snippet signIn()}
+	Sign in at
+	<a
+		class="font-semibold text-white underline underline-offset-4"
+		href="https://www.goodreads.com/user/sign_in"
+		target="_blank"
+		rel="noreferrer"
+	>
+		goodreads.com
+	</a> in your browser.
+{/snippet}
+
+{#snippet openExport()}
+	Open
+	<a
+		class="font-semibold text-white underline underline-offset-4"
+		href="https://www.goodreads.com/review/import"
+		target="_blank"
+		rel="noreferrer"
+	>
+		goodreads.com/review/import
+	</a>
+	and press <b>Export Library</b> at the top.
+{/snippet}
+
+{#snippet download()}
+	Wait for the link <b>Your export from …</b> to appear under the button (refresh if it takes a
+	while), then tap it to download <code class="text-white">goodreads_library_export.csv</code>.
+{/snippet}
+
+{#snippet drop()}
+	Come back here and choose that file below. Your cards are ready in seconds.
+{/snippet}
 
 <svelte:head>
 	<title>Goodreads · Wrapped for anything</title>
@@ -129,6 +165,26 @@
 
 	{#if !records}
 		<section class="flex flex-col gap-4">
+			<h2 class="text-lg font-semibold">Get your Goodreads file (about a minute)</h2>
+			<ol class="flex flex-col gap-3">
+				{#each steps as step, i (i)}
+					<li class="flex gap-4">
+						<span
+							class="grid size-8 flex-none place-items-center rounded-full bg-white/10 text-sm font-bold"
+						>
+							{i + 1}
+						</span>
+						<span class="pt-1 text-white/80">{@render step()}</span>
+					</li>
+				{/each}
+			</ol>
+			<p class="text-sm text-white/50">
+				On a phone, use your browser, not the Goodreads app: the app can't export. If the page has
+				no Export button, switch the browser to its desktop site.
+			</p>
+		</section>
+
+		<section class="flex flex-col gap-4">
 			<label
 				class="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-3xl border-2 border-dashed px-6 py-14 text-center transition-colors {dragging
 					? 'border-white bg-white/5'
@@ -145,18 +201,7 @@
 				<input type="file" accept={goodreads.accept} class="sr-only" {onchange} />
 			</label>
 
-			<p class="text-sm text-white/60">
-				Get it from
-				<a
-					class="underline underline-offset-4 hover:text-white"
-					href="https://www.goodreads.com/review/import"
-					target="_blank"
-					rel="noreferrer"
-				>
-					goodreads.com/review/import
-				</a>
-				→ Export Library. The file never leaves your browser.
-			</p>
+			<p class="text-sm text-white/60">The file never leaves your browser.</p>
 			<p class="text-sm text-white/50">
 				Covers are looked up on Open Library by ISBN, so Open Library sees which books you read this
 				year, but not your ratings, dates or anything else in the file.

@@ -15,6 +15,24 @@ The site is prerendered to static files.
 sees which books are requested, not ratings, dates or anything else in the file. The page
 says so next to the upload.
 
+## How to use it
+
+### Goodreads
+
+1. Sign in at [goodreads.com](https://www.goodreads.com/user/sign_in) in your browser.
+   On a phone, use the browser, not the Goodreads app (the app can't export); if the
+   page has no Export button, switch to the desktop site.
+2. Open [goodreads.com/review/import](https://www.goodreads.com/review/import) and press
+   **Export Library**.
+3. Wait for **Your export from …** to appear under the button, then download
+   `goodreads_library_export.csv`.
+4. Open `/goodreads` on this site, choose that file, pick the year, and tap a card.
+5. In the viewer: tap to move on, hold to pause, swipe down to close. **Share** sends the
+   card to Instagram Stories (or anywhere) from a phone; **Save all** downloads every card
+   as a zip.
+
+No export handy? `/goodreads?sample` loads a sample library.
+
 ## How it works
 
 Each source in `src/lib/sources/<id>/` is a pipeline: `parse` (file → records) →
