@@ -11,7 +11,7 @@ export function coverUrl(isbn13: string): string {
 	return `https://covers.openlibrary.org/b/isbn/${isbn13}-M.jpg?default=false`;
 }
 
-async function fetchAsDataUrl(url: string, signal: AbortSignal): Promise<string | null> {
+export async function fetchAsDataUrl(url: string, signal: AbortSignal): Promise<string | null> {
 	try {
 		const res = await fetch(url, { signal });
 		if (!res.ok) return null;

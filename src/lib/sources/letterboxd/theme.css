@@ -1,0 +1,186 @@
+/*
+ * Letterboxd: real posters, full bleed, fading into Letterboxd's slate for one-film cards;
+ * round poster dots and solid orange/green/blue stat dots (the logo's three) for counting
+ * cards. One typeface, Inter Tight, close to Letterboxd's own Graphik. Upright only.
+ */
+.theme-letterboxd {
+	--card-bg: #14181c;
+	--card-fg: #ffffff;
+	--card-muted: rgb(255 255 255 / 0.55);
+	--font-display: 'Inter Tight Variable', Arial, sans-serif;
+	--font-data: 'Inter Tight Variable', Arial, sans-serif;
+	--lb-orange: #ff8000;
+	--lb-green: #00e054;
+	--lb-blue: #40bcf4;
+}
+
+/* Small tracked label above a headline. */
+.theme-letterboxd .label {
+	font: 800 30px/1 var(--font-display);
+	letter-spacing: 0.16em;
+	text-transform: uppercase;
+	color: var(--lb-green);
+}
+
+.theme-letterboxd .head {
+	font: 800 128px/0.95 var(--font-display);
+	letter-spacing: -0.035em;
+	text-wrap: balance;
+}
+
+.theme-letterboxd .meta {
+	font: 500 40px/1.35 var(--font-display);
+	color: var(--card-muted);
+	text-wrap: pretty;
+}
+
+.theme-letterboxd .meta b {
+	font-weight: 700;
+	color: #fff;
+}
+
+/* Poster-hero cards: content sits at the bottom, under the poster, centred. The top-five
+   list keeps its left edge, as ranked rows read better that way. */
+.theme-letterboxd .body:has(.hero) {
+	justify-content: flex-end;
+	gap: 26px;
+}
+
+.theme-letterboxd .body:has(.hero):not(:has(ol)) {
+	align-items: center;
+	text-align: center;
+}
+
+/* Counting cards: centred. */
+.theme-letterboxd .body:has(.centred) {
+	justify-content: center;
+	align-items: center;
+	text-align: center;
+	gap: 48px;
+}
+
+/* The full-bleed poster area at the top of a card, fading into the slate. */
+.theme-letterboxd .hero {
+	position: absolute;
+	inset: 0 0 auto 0;
+	height: var(--hero-h, 1380px);
+	overflow: hidden;
+}
+
+.theme-letterboxd .hero::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(
+		to bottom,
+		rgb(20 24 28 / 0.35) 0%,
+		rgb(20 24 28 / 0) 18%,
+		rgb(20 24 28 / 0) 45%,
+		#14181c 94%
+	);
+}
+
+/* A solid stat dot: number over a small word, in slate. */
+.theme-letterboxd .stat {
+	display: grid;
+	place-content: center;
+	flex: none;
+	border-radius: 50%;
+	color: #14181c;
+	text-align: center;
+}
+
+.theme-letterboxd .stat b {
+	display: block;
+	font: 900 1em/0.9 var(--font-display);
+	letter-spacing: -0.04em;
+}
+
+.theme-letterboxd .stat small {
+	display: block;
+	margin-top: 0.25em;
+	font: 800 0.24em/1.2 var(--font-display);
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+}
+
+.theme-letterboxd .round {
+	border-radius: 50%;
+}
+
+.theme-letterboxd .clamp-1 {
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+/*
+ * Motion, only in the story viewer (the exporter never sets .animate, so PNGs stay still).
+ * Same tempo as the Goodreads deck: things breathe every few seconds, not over a minute.
+ */
+
+/* A full-bleed poster swells, drifts and brightens. */
+@keyframes lb-breathe {
+	from {
+		transform: scale(1.02);
+		filter: brightness(0.95);
+	}
+	to {
+		transform: scale(1.18) translate(-3%, 2%);
+		filter: brightness(1.2);
+	}
+}
+
+/* Poster strips roll up and down like film through a gate (background-position). */
+@keyframes lb-reel {
+	from {
+		background-position: center 0%;
+	}
+	to {
+		background-position: center 70%;
+	}
+}
+
+/* Stat dots and poster dots bob and swell a little. */
+@keyframes lb-bob {
+	to {
+		transform: translateY(-18px) scale(1.04);
+	}
+}
+
+@keyframes lb-pop {
+	from {
+		transform: scale(0.94);
+	}
+	to {
+		transform: scale(1.08);
+	}
+}
+
+/* The highlighted column's rings glow. */
+@keyframes lb-ring {
+	to {
+		box-shadow:
+			0 0 0 5px var(--lb-green),
+			0 0 28px 6px rgb(0 224 84 / 0.55);
+	}
+}
+
+/* Letterboxd-coloured lights that swell and wander over a poster wall. */
+@keyframes lb-light {
+	from {
+		transform: translate(-60px, -40px) scale(0.85);
+		opacity: 0.12;
+	}
+	to {
+		transform: translate(160px, 140px) scale(1.4);
+		opacity: 0.4;
+	}
+}
+
+/* Elements that drift or bob in the viewer carry .moves; still for reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+	.theme-letterboxd .moves {
+		animation: none !important;
+	}
+}

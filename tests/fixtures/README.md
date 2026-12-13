@@ -7,4 +7,12 @@
   other shelves, quoted fields with commas. Book Ids start at 9000001 to make that obvious. It also
   powers the "Try a sample library" button on `/goodreads`.
 
+- `letterboxd-sample/`: a **synthetic** Letterboxd export, laid out like the unzipped export
+  (`diary.csv`, `watched.csv`, `ratings.csv`, `likes/films.csv`, `watchlist.csv`, `profile.csv`).
+  Real film titles and release years (so posters and details load), but every watch date,
+  rating, rewatch, like and tag is made up. Letterboxd URIs are `https://boxd.it/SAMPLE…` and
+  the username is `sample-viewer` to make that obvious. It has 44 diary entries in 2026 (one film
+  twice, seven rewatches, one unrated, half-star ratings) plus a few from 2025. Column names
+  follow the export as commonly documented; check them against a real export when one arrives.
+
 Real exports from the owner, once anonymised, go next to it.

@@ -11,6 +11,9 @@ importers:
       '@fontsource-variable/fraunces':
         specifier: ^5.3.1
         version: 5.3.1
+      '@fontsource-variable/inter-tight':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@fontsource-variable/montserrat':
         specifier: ^5.3.1
         version: 5.3.1
@@ -152,6 +155,9 @@ packages:
 
   '@fontsource-variable/fraunces@5.3.1':
     resolution: {integrity: sha512-/OitBdfr1lVvUPNyR/AYqc0qhzcA0woIXa+aaVj07oXBr9eTvKa7L9S9tpLTgW/9s6Ye6sZ9f+wSlmLGhGZO3g==}
+
+  '@fontsource-variable/inter-tight@5.3.1':
+    resolution: {integrity: sha512-+MF6IfFFDb20tp/oy9Cux6tGv363Li5ctAYrEuSiJHvyTDF18fWzBKRDBfCpo1XYe9qYo3KA3zjJT0q6xP5X9g==}
 
   '@fontsource-variable/montserrat@5.3.1':
     resolution: {integrity: sha512-KlgXE1upHkZ4oVuzjI1RgIvHweICnltgti0Z5UA+Yq9bUuHb/1KL9NSeQlqNWLFNmvyfoeffak00DBmW1XfQRg==}
@@ -1510,6 +1516,8 @@ snapshots:
       levn: 0.4.1
 
   '@fontsource-variable/fraunces@5.3.1': {}
+
+  '@fontsource-variable/inter-tight@5.3.1': {}
 
   '@fontsource-variable/montserrat@5.3.1': {}
 

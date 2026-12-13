@@ -5,15 +5,17 @@ Everything runs in the browser: the file is parsed, the stats are computed and t
 are drawn and exported on your device. Nothing is uploaded, and there is no server code.
 The site is prerendered to static files.
 
-| Source     | Status                                   |
-| ---------- | ---------------------------------------- |
-| Goodreads  | Ready (`/goodreads`, Library export CSV) |
-| Strava     | Planned (archive ZIP, then API)          |
-| Letterboxd | Planned                                  |
+| Source     | Status                                           |
+| ---------- | ------------------------------------------------ |
+| Goodreads  | Ready (`/goodreads`, Library export CSV)         |
+| Letterboxd | Ready (`/letterboxd`, export ZIP or `diary.csv`) |
+| Strava     | Planned (archive ZIP, then API)                  |
 
-**One network call:** Goodreads covers are looked up on Open Library by ISBN. Open Library
-sees which books are requested, not ratings, dates or anything else in the file. The page
-says so next to the upload.
+**The only network calls are for pictures and facts.** Goodreads covers come from Open
+Library by ISBN. Letterboxd posters and film details (runtime, director) come from Wikipedia
+and Wikidata by title and release year, with no API key. Those services see which books or
+films are looked up, never ratings, dates or anything else in the file. Each page says so
+next to the upload.
 
 ## How to use it
 
@@ -33,6 +35,20 @@ says so next to the upload.
 
 No export handy? `/goodreads?sample` loads a sample library.
 
+### Letterboxd
+
+1. Sign in at [letterboxd.com](https://letterboxd.com/sign-in/) in your browser (the
+   export is on the website, not in the app).
+2. Open [letterboxd.com/settings/data](https://letterboxd.com/settings/data/) and press
+   **Export your data**. A ZIP downloads.
+3. Open `/letterboxd` on this site and choose the ZIP as it is (no need to unzip). A bare
+   `diary.csv` works too, without likes.
+4. Cards appear at once; posters fill in as they're found. The hours and director cards
+   appear once film details have loaded.
+
+Only diary entries count, since that's where watch dates are. No export handy?
+`/letterboxd?sample` loads a sample diary.
+
 ## How it works
 
 Each source in `src/lib/sources/<id>/` is a pipeline: `parse` (file → records) →
@@ -44,7 +60,7 @@ the frame, the story viewer, and PNG export (single card, share sheet, or a zip 
 
 ```sh
 pnpm install
-pnpm dev            # http://localhost:5173, then /goodreads?sample for the sample library
+pnpm dev            # http://localhost:5173, then /goodreads?sample or /letterboxd?sample
 pnpm test           # unit tests (parsers and stats)
 pnpm check && pnpm lint
 ```
