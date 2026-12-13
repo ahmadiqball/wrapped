@@ -1,0 +1,17 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/space-grotesk';
+
+@theme {
+	--font-ui: 'Space Grotesk Variable', system-ui, sans-serif;
+}
+
+:root {
+	--font-ui: 'Space Grotesk Variable', system-ui, sans-serif;
+	color-scheme: dark;
+}
+
+body {
+	background: #0c0c10;
+	color: #f4f1ea;
+	font-family: var(--font-ui);
+}

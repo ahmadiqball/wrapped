@@ -1,0 +1,55 @@
+/*
+ * Goodreads, Fable-style: every card is tinted by the covers it shows (see ui/look.ts),
+ * white type on top, no panels. Set in Goodreads' own Merriweather and Lato, upright only.
+ */
+.theme-goodreads {
+	--card-bg: #1e1915;
+	--card-fg: #ffffff;
+	--card-muted: rgb(255 255 255 / 0.62);
+	--card-accent: #ffd767;
+	--font-display: 'Merriweather', Georgia, serif;
+	--font-data: 'Lato', Arial, sans-serif;
+	--font-ui: 'Lato', Arial, sans-serif;
+	--soft: rgb(255 255 255 / 0.74);
+	--line: rgb(255 255 255 / 0.18);
+}
+
+/* Small tracked label above a card's headline. */
+.theme-goodreads .label {
+	font: 900 28px/1 var(--font-ui);
+	text-transform: uppercase;
+	letter-spacing: 0.18em;
+	color: var(--accent, var(--card-accent));
+}
+
+/* Lato Black with a Merriweather Black punchline in the card's accent. */
+.theme-goodreads .headline {
+	font: 900 124px/0.95 var(--font-ui);
+	letter-spacing: -0.03em;
+}
+
+.theme-goodreads .headline em {
+	font: 900 1em/0.95 var(--font-display);
+	font-style: normal;
+	letter-spacing: -0.02em;
+	color: var(--accent, var(--card-accent));
+}
+
+.theme-goodreads .caption {
+	font: 400 42px/1.35 var(--font-display);
+	color: var(--soft);
+}
+
+.theme-goodreads .clamp-1 {
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.theme-goodreads .clamp-2 {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+	overflow: hidden;
+}
