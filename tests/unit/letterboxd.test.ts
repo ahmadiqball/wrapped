@@ -343,9 +343,15 @@ describe('viewerType', () => {
 		for (const f of t.proof) expect(stats.films).toContainEqual(f);
 	});
 
-	it('spots a rewatcher', () => {
-		const t = viewerType({ ...stats, rewatches: 30, averageRating: 3.5, streak: null });
-		expect(t.name).toBe('The Rewatcher');
+	it('never picks a type from rewatches', () => {
+		const t = viewerType({ ...stats, rewatches: stats.entries });
+		expect(t.name).not.toBe('The Rewatcher');
+	});
+
+	it('spots a weekend binger', () => {
+		const weekdays = [0, 0, 0, 0, 0, 20, 20];
+		const t = viewerType({ ...stats, weekdays, averageRating: 3.5, streak: null, entries: 40 });
+		expect(t.name).toBe('The Weekend Binger');
 	});
 });
 

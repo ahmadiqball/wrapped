@@ -21,7 +21,8 @@ import HotTake from './cards/HotTake.svelte';
 import Author from './cards/Author.svelte';
 import TimeMachine from './cards/TimeMachine.svelte';
 import Ratings from './cards/Ratings.svelte';
-import Glance from './cards/Glance.svelte';
+import Recap from './cards/Recap.svelte';
+import LibraryCard from './cards/LibraryCard.svelte';
 import Type from './cards/Type.svelte';
 import { ratingLevels } from './ui/layout';
 import Outro from './cards/Outro.svelte';
@@ -49,7 +50,8 @@ const goodreads: WrapSource<GoodreadsBook, GoodreadsStats> = {
 		{ id: 'author', component: Author, skip: (s) => s.topAuthor === null },
 		{ id: 'time-machine', component: TimeMachine, skip: (s) => s.timeMachine === null },
 		{ id: 'type', component: Type, skip: (s) => s.count < 3 },
-		{ id: 'at-a-glance', component: Glance, skip: (s) => s.count < 2 },
+		{ id: 'recap', component: Recap, skip: (s) => s.count < 2 },
+		{ id: 'library-card', component: LibraryCard, skip: (s) => s.count < 2 },
 		{ id: 'outro', component: Outro }
 	]
 };

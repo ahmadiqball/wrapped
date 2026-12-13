@@ -16,9 +16,9 @@
 		third()
 	]);
 
-	// The blue dot: rewatches, else hearts, else the average rating, else screenings.
+	// The blue dot: hearts, else the average rating, else screenings. Not rewatches: most
+	// people log a film once, so a rewatch count is rarely meaningful.
 	function third(): { n: number | string; word: string; c: string } {
-		if (stats.rewatches > 0) return { n: stats.rewatches, word: 'rewatches', c: 'blue' };
 		if (stats.liked > 0) return { n: stats.liked, word: 'hearts', c: 'blue' };
 		if (stats.averageRating !== null) {
 			return { n: stats.averageRating.toFixed(1), word: 'avg stars', c: 'blue' };

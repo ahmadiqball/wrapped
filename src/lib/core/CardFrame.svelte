@@ -86,6 +86,8 @@
 		width: var(--card-w);
 		height: var(--card-h);
 		overflow: hidden;
+		/* A card inside a <button> (the deck grid) must not inherit its centred text. */
+		text-align: start;
 		/* Lets a card paint a full-bleed backdrop at z-index -1 above the frame background. */
 		isolation: isolate;
 		/* Keep text crisp and identical between preview and export. */

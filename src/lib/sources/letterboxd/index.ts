@@ -14,12 +14,12 @@ import FilmOfYear from './cards/FilmOfYear.svelte';
 import TopFive from './cards/TopFive.svelte';
 import Months from './cards/Months.svelte';
 import Hours from './cards/Hours.svelte';
-import OnRepeat from './cards/OnRepeat.svelte';
 import Director from './cards/Director.svelte';
 import Decades from './cards/Decades.svelte';
 import Outro from './cards/Outro.svelte';
 import Ratings from './cards/Ratings.svelte';
-import Glance from './cards/Glance.svelte';
+import Recap from './cards/Recap.svelte';
+import Ticket from './cards/Ticket.svelte';
 import Type from './cards/Type.svelte';
 import Week from './cards/Week.svelte';
 import Genres from './cards/Genres.svelte';
@@ -47,10 +47,10 @@ const letterboxd: WrapSource<DiaryEntry, LetterboxdStats> = {
 		{ id: 'hours', component: Hours, skip: (s) => hoursWatched(s) === null },
 		{ id: 'director', component: Director, skip: (s) => topDirector(s) === null },
 		{ id: 'genres', component: Genres, skip: (s) => genres(s).length < 3 },
-		{ id: 'on-repeat', component: OnRepeat, skip: (s) => s.mostWatched === null },
 		{ id: 'decades', component: Decades, skip: (s) => s.decades.length < 2 },
 		{ id: 'type', component: Type, skip: (s) => s.films.length < 3 },
-		{ id: 'at-a-glance', component: Glance, skip: (s) => s.films.length < 2 },
+		{ id: 'recap', component: Recap, skip: (s) => s.films.length < 2 },
+		{ id: 'ticket', component: Ticket, skip: (s) => s.films.length < 2 },
 		{ id: 'outro', component: Outro }
 	]
 };

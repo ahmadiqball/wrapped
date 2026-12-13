@@ -2,7 +2,8 @@
  * A playful viewer type from the year's numbers. Each type has a test that scores how far
  * past its threshold the viewer is (1 = just made it); the highest score wins, and a viewer
  * who passes none is an Explorer. The `why` line always quotes the number behind the type,
- * and `proof` names the films that show it.
+ * and `proof` names the films that show it. There's no rewatch type: most people log a
+ * film once, so rewatch counts say little.
  */
 import type { FilmRef, LetterboxdStats } from '../types';
 import { topDirector } from './derive';
@@ -23,7 +24,6 @@ export function viewerType(s: LetterboxdStats): ViewerType {
 	};
 	const rated = [...s.films].filter((f) => f.rating !== null);
 	const byRating = rated.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
-	const byViews = [...s.films].sort((a, b) => b.views - a.views);
 	const dated = s.films.filter((f) => f.year !== null);
 	const old = dated.filter((f) => (f.year as number) < 1980);
 	const fresh = s.films.filter((f) => f.year === s.year);
@@ -31,11 +31,6 @@ export function viewerType(s: LetterboxdStats): ViewerType {
 	const director = topDirector(s);
 
 	if (s.entries >= 5) {
-		add(s.rewatches / s.entries / 0.2, {
-			name: 'The Rewatcher',
-			why: `${s.rewatches} of your ${s.entries} screenings were rewatches. Comfort films are films too.`,
-			proof: byViews.slice(0, 3)
-		});
 		add(weekend / s.entries / 0.5, {
 			name: 'The Weekend Binger',
 			why: `${Math.round((weekend / s.entries) * 100)}% of your films were on a Saturday or Sunday.`,
