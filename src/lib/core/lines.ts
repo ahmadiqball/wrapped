@@ -3,6 +3,8 @@
  * had on the page. Phones and browsers can draw the same words a hair wider in that copy,
  * and then a title that fitted on one line breaks onto a second and lands on what is below
  * it. So before capturing, the line breaks on the page are written into the text itself.
+ * The copy also loses the "…" of a title limited to a few lines and lets the next line peek
+ * out below, so that cut is written into the text too.
  *
  * Only for cards mounted offscreen for a capture: it edits their text.
  */
@@ -20,9 +22,16 @@ export function lockLines(root: HTMLElement) {
 			writes.push(() => (el.style.whiteSpace = 'nowrap'));
 		} else if (el.childNodes.length === 1 && el.firstChild instanceof Text) {
 			const text = el.firstChild;
+			const limit = parseInt(style.webkitLineClamp) || Infinity;
 			writes.push(() => {
-				text.data = lines.join('\n');
 				el.style.whiteSpace = 'pre';
+				text.data = lines.slice(0, limit).join('\n');
+				if (lines.length <= limit) return;
+				let kept = text.data;
+				do {
+					text.data = `${kept.replace(/[\s,.:;–-]+$/, '')}…`;
+					kept = kept.slice(0, -1);
+				} while (el.scrollWidth > el.clientWidth && kept);
 			});
 		}
 	}
@@ -42,7 +51,8 @@ function linesOf(el: HTMLElement): string[] | null {
 	let middle = Infinity;
 	while (walker.nextNode()) {
 		const text = walker.currentNode as Text;
-		for (const word of text.data.matchAll(/\S+/g)) {
+		// A line can also break after a hyphen.
+		for (const word of text.data.matchAll(/[^\s-]*-+|[^\s-]+/g)) {
 			range.setStart(text, word.index);
 			range.setEnd(text, word.index + word[0].length);
 			const rects = range.getClientRects();
@@ -50,7 +60,9 @@ function linesOf(el: HTMLElement): string[] | null {
 			// On one line a word starts after the one before it. Starting before that word's middle
 			// means a new line, for centred text and on tilted cards too.
 			if (rects[0].left < middle) lines.push(word[0]);
-			else lines[lines.length - 1] += ` ${word[0]}`;
+			else
+				lines[lines.length - 1] +=
+					(/\s/.test(text.data[word.index - 1] ?? ' ') ? ' ' : '') + word[0];
 			middle = rects[0].left + rects[0].width / 2;
 		}
 	}

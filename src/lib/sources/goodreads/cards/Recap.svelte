@@ -25,7 +25,12 @@
 			<Cover book={r.best} covers={stats.covers} width={260} tilt={-4} />
 			<div class="what">
 				<p class="k">{stats.top[0] ? 'Book of the year' : 'First book'}</p>
-				<p class="title clamp-2">{r.best.shortTitle}</p>
+				<p
+					class="title clamp-2"
+					style:font-size="{Math.max(44, fitFont(r.best.shortTitle, 1150, 62, 0.56))}px"
+				>
+					{r.best.shortTitle}
+				</p>
 				<p class="by clamp-1">{r.best.author}</p>
 				{#if r.best.myRating}<Stars value={r.best.myRating} size={44} color="var(--accent)" />{/if}
 			</div>
@@ -89,9 +94,8 @@
 		min-width: 0;
 	}
 	.title {
-		/* Room for the tails of g and y, which the two-line limit would cut off. */
-		padding-bottom: 0.14em;
-		font: 900 62px/1.05 var(--font-display);
+		/* Tall enough for the tails of g and y, which the two-line limit would cut off. */
+		font: 900 62px/1.2 var(--font-display);
 	}
 	.by {
 		font: 700 32px/1.2 var(--font-ui);

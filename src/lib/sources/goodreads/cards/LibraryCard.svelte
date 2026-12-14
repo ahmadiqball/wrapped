@@ -49,7 +49,12 @@
 				<Cover book={r.best} covers={stats.covers} width={140} />
 				<div>
 					<p class="k">Book of the year</p>
-					<p class="name clamp-2">{r.best.shortTitle}</p>
+					<p
+						class="name clamp-2"
+						style:font-size="{Math.max(36, fitFont(r.best.shortTitle, 1000, 52, 0.56))}px"
+					>
+						{r.best.shortTitle}
+					</p>
 					<p class="by clamp-1">{r.best.author}</p>
 				</div>
 			</div>
@@ -123,8 +128,7 @@
 	}
 	.name {
 		margin-top: 10px;
-		padding-bottom: 0.14em;
-		font: 900 52px/1.05 var(--font-display);
+		font: 900 52px/1.2 var(--font-display);
 		text-wrap: balance;
 	}
 	.by {
