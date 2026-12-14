@@ -44,7 +44,6 @@
 	/** The save dialog is open, for one card or all. The Stories stand still behind it. */
 	let saving = $state<'one' | 'all' | null>(null);
 	const still = $derived(held || saving !== null);
-	let status = $state('');
 	let shareable = $state(false);
 
 	let viewportW = $state(0);
@@ -89,7 +88,6 @@
 
 	function go(to: number) {
 		index = Math.max(0, Math.min(cards.length - 1, to));
-		status = '';
 	}
 
 	const next = () => go(index + 1);
@@ -145,14 +143,12 @@
 	}
 
 	function openSave(what: 'one' | 'all') {
-		status = '';
 		saving = what;
 		music.pause();
 	}
 
-	function closeSave(saved = '') {
+	function closeSave() {
 		saving = null;
-		status = saved;
 		music.resume();
 	}
 </script>
@@ -272,11 +268,8 @@
 		{/if}
 		<button type="button" class="ghost" onclick={() => openSave('all')}> Save all </button>
 		<button type="button" class="primary" onclick={() => openSave('one')}>
-			{shareable ? 'Share' : 'Save'}
+			{shareable ? 'Save or share' : 'Save'}
 		</button>
-		{#if status}
-			<p class="status" role="status">{status}</p>
-		{/if}
 	</div>
 
 	{#if saving}
@@ -415,15 +408,6 @@
 
 	.ghost[aria-pressed='true'] {
 		background: rgb(255 0 80 / 0.5);
-	}
-
-	.status {
-		position: absolute;
-		bottom: calc(100% + 8px);
-		padding: 6px 12px;
-		border-radius: 999px;
-		background: rgb(0 0 0 / 0.75);
-		font: 500 14px/1.2 var(--font-ui);
 	}
 
 	@media (prefers-reduced-motion: reduce) {

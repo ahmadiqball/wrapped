@@ -1,14 +1,13 @@
 <!--
 	Saving one card or the whole deck: first pick image or video, then wait while it's made.
 	It covers the viewer, which stands still and takes no taps until this closes. Making can
-	be cancelled. If it took so long that the browser wants a fresh tap before opening the
-	share sheet, the dialog asks for it.
+	be cancelled. Then the result is shown, to save to the gallery, share, or both.
 -->
 <script lang="ts" generics="Stats">
 	import { onMount } from 'svelte';
 	import { cardFileName } from './deck';
 	import type { PngCache } from './export';
-	import { canShareFiles, shareOrDownload, shareOrDownloadAll } from './share';
+	import { canShareFiles, device, downloadFiles, shareFiles, type CardFile } from './share';
 	import type { VideoCache } from './video';
 	import type { CardDef, Deck } from './types';
 
@@ -22,20 +21,21 @@
 		videos: VideoCache<Stats>;
 		/** Can this browser make videos? null while still finding out. */
 		canVideo: boolean | null;
-		/** `saved` is a line to show once it's done; nothing when cancelled or shared. */
-		onclose: (saved?: string) => void;
+		onclose: () => void;
 	}
 
 	let { deck, cards, only, pngs, videos, canVideo, onclose }: Props = $props();
 
 	type Kind = 'image' | 'video';
-	type File = { blob: Blob; filename: string };
 
 	let step = $state<'choose' | 'making' | 'ready'>('choose');
 	let kind = $state<Kind>('image');
 	let error = $state('');
 	let progress = $state({ card: 0, part: 0 });
-	let files: File[] = [];
+	let note = $state('');
+	let files = $state.raw<CardFile[]>([]);
+	/** The finished card on show (the first one, when there are many). */
+	let preview = $state('');
 	let job: AbortController | null = null;
 	let dialog = $state<HTMLElement>();
 
@@ -47,12 +47,20 @@
 	const percent = $derived(Math.round(((progress.card + progress.part) / picked.length) * 100));
 	const what = $derived(`${kind}${many ? 's' : ''}`);
 	const shares = $derived(canShareFiles(kind === 'video' ? 'video/mp4' : 'image/png'));
+	const on = device();
 
 	onMount(() => {
 		dialog?.focus();
-		// Have the image ready by the time it's picked, so the share sheet opens on that tap.
+		// Start on the image right away: it's the quick one, and this hides the wait.
 		if (!many) pngs.get(picked[0].card).catch(() => {});
 		return () => job?.abort();
+	});
+
+	$effect(() => {
+		if (!files.length) return;
+		const url = URL.createObjectURL(files[0].blob);
+		preview = url;
+		return () => URL.revokeObjectURL(url);
 	});
 
 	const isAbort = (err: unknown) => err instanceof DOMException && err.name === 'AbortError';
@@ -65,7 +73,7 @@
 		const mine = new AbortController();
 		job = mine;
 		try {
-			const made: File[] = [];
+			const made: CardFile[] = [];
 			for (const [n, { card, i }] of picked.entries()) {
 				progress = { card: n, part: 0 };
 				const blob =
@@ -84,7 +92,8 @@
 				made.push({ blob, filename: cardFileName(deck.slug, deck.year, i, card.id, ext) });
 			}
 			files = made;
-			await hand();
+			note = '';
+			step = 'ready';
 		} catch (err) {
 			if (isAbort(err) || mine.signal.aborted) return;
 			console.error('[save]', err);
@@ -93,14 +102,35 @@
 		}
 	}
 
-	async function hand() {
-		const result =
-			files.length > 1
-				? await shareOrDownloadAll(files)
-				: await shareOrDownload(files[0].blob, files[0].filename);
-		if (result === 'needs-tap' || result === 'cancelled') step = 'ready';
-		else
-			onclose(result === 'downloaded' ? `Saved${many ? ` all ${files.length} ${what}` : ''}.` : '');
+	const them = many ? 'them' : 'it';
+
+	async function share() {
+		error = '';
+		try {
+			if ((await shareFiles(files)) === 'shared') onclose();
+		} catch (err) {
+			console.error('[share]', err);
+			error = `Could not share ${them}. Try saving instead.`;
+		}
+	}
+
+	async function save() {
+		error = '';
+		if (on === 'ios' && shares) {
+			// The share sheet is the only way into Photos there (see share.ts).
+			try {
+				if ((await shareFiles(files)) === 'shared') note = 'Done.';
+			} catch (err) {
+				console.error('[save]', err);
+				error = `Could not save ${them}. Try again?`;
+			}
+			return;
+		}
+		await downloadFiles(files);
+		note =
+			on === 'android'
+				? 'Saved. Look in your gallery, under Downloads.'
+				: 'Saved to your downloads.';
 	}
 
 	function cancel() {
@@ -185,19 +215,32 @@
 			</p>
 			<button type="button" class="quiet" onclick={cancel}>Cancel</button>
 		{:else}
-			<h2 id="save-title">Your {what} {many ? 'are' : 'is'} ready</h2>
-			<button
-				type="button"
-				class="go"
-				onclick={() => {
-					hand().catch((err: unknown) => {
-						console.error('[save]', err);
-						error = 'Could not share that. Try again?';
-					});
-				}}
-			>
-				{shares ? 'Share' : 'Save'}
-			</button>
+			<h2 id="save-title">Your {many ? `${files.length} ${what} are` : `${what} is`} ready</h2>
+			{#if preview}
+				<div class="preview" class:stack={many}>
+					{#if kind === 'video'}
+						<video src={preview} autoplay loop muted playsinline></video>
+					{:else}
+						<img src={preview} alt="The finished card" />
+					{/if}
+				</div>
+			{/if}
+			<div class="ends">
+				<button type="button" class="go" onclick={save}>
+					{on === 'desktop' ? 'Download' : 'Save to gallery'}
+				</button>
+				{#if shares}<button type="button" class="go light" onclick={share}>Share</button>{/if}
+			</div>
+			{#if note}<p role="status">{note}</p>
+			{:else if on === 'ios' && shares}
+				<p>
+					To save, pick <b>
+						Save {files.length > 1 ? `${files.length} ` : ''}{kind === 'video'
+							? 'Video'
+							: 'Image'}{many ? 's' : ''}
+					</b> in the menu that opens.
+				</p>
+			{/if}
 			{#if error}<p role="alert">{error}</p>{/if}
 			<button type="button" class="quiet" onclick={() => onclose()}>Close</button>
 		{/if}
@@ -266,8 +309,45 @@
 		stroke-linejoin: round;
 		stroke-linecap: round;
 	}
-	b {
+	.kinds b {
 		font-size: 18px;
+	}
+	.preview {
+		position: relative;
+		isolation: isolate;
+		align-self: center;
+		height: min(42vh, 380px);
+		aspect-ratio: 9 / 16;
+	}
+	.preview img,
+	.preview video {
+		position: relative;
+		width: 100%;
+		height: 100%;
+		border-radius: 14px;
+		background: #000;
+		box-shadow: 0 12px 28px rgb(80 30 0 / 0.3);
+	}
+	/* Two more cards peeking out behind, when there are many. */
+	.stack::before,
+	.stack::after {
+		content: '';
+		position: absolute;
+		z-index: -1;
+		inset: 0;
+		border-radius: 14px;
+		background: var(--color-sun);
+		rotate: 7deg;
+	}
+	.stack::before {
+		background: var(--color-coral);
+		rotate: -7deg;
+	}
+	.ends {
+		display: grid;
+		grid-auto-flow: column;
+		grid-auto-columns: 1fr;
+		gap: 10px;
 	}
 	.kinds span,
 	p {
@@ -302,6 +382,11 @@
 	.go {
 		background: var(--color-ink);
 		color: var(--color-paper);
+	}
+	.light {
+		background: #fff;
+		color: var(--color-ink);
+		box-shadow: inset 0 0 0 2px var(--color-ink);
 	}
 	.quiet:hover {
 		background: rgb(34 26 16 / 0.08);
