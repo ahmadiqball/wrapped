@@ -242,9 +242,9 @@
 
 <Seo
 	title="Letterboxd · Wrapped for anything"
-	description="Your year in film as Instagram Story cards, made from your Letterboxd export in your browser."
+	description="Your year on Letterboxd as Instagram Story cards, made from your export in your browser."
 	image="og/letterboxd.jpg"
-	alt="Sample Story cards of a year in film"
+	alt="Sample Story cards of a year on Letterboxd"
 />
 
 <main class="mx-auto flex min-h-dvh max-w-6xl flex-col gap-8 px-5 pt-4 pb-16 sm:px-8">
@@ -252,7 +252,7 @@
 
 	{#if !records}
 		<UploadLayout
-			title={['Your year in', 'film.']}
+			title={['Your year on', 'Letterboxd.']}
 			lede="From your Letterboxd export, poster by poster."
 			frames={letterboxdFrames}
 		>
@@ -296,7 +296,7 @@
 	{:else if deck && stats}
 		<section class="flex flex-col gap-5">
 			<h1 class="text-[clamp(2.25rem,7vw,3.5rem)] leading-[0.95] font-bold tracking-[-0.04em]">
-				Your {year} in <span class="text-coral">film.</span>
+				Your {year} on <span class="text-coral">Letterboxd.</span>
 			</h1>
 			{#if isSample}
 				<p

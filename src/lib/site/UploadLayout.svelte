@@ -3,7 +3,7 @@
 	import Phone from './Phone.svelte';
 
 	interface Props {
-		/** The heading, with the last word picked out, e.g. ['Your year in', 'books.']. */
+		/** The heading, with the last word picked out, e.g. ['Your year on', 'Goodreads.']. */
 		title: [string, string];
 		lede: string;
 		frames: { src: string; alt: string }[];
@@ -16,7 +16,7 @@
 
 <div class="layout">
 	<div class="head flex flex-col gap-3">
-		<h1 class="text-[clamp(2.5rem,9vw,4rem)] leading-[0.95] font-bold tracking-[-0.04em]">
+		<h1 class="leading-[0.95] font-bold tracking-[-0.04em]">
 			{title[0]}<br /><span class="text-coral">{title[1]}</span>
 		</h1>
 		<p class="muted text-lg leading-snug">{lede}</p>
@@ -31,8 +31,9 @@
 <style>
 	.layout {
 		display: grid;
-		gap: 1.75rem 1.25rem;
-		grid-template-columns: 1fr 7.5rem;
+		gap: 1.75rem 1rem;
+		/* Columns may not grow with a long name, or the page gets wider than a phone. */
+		grid-template-columns: minmax(0, 1fr) 5.5rem;
 		grid-template-areas:
 			'head phone'
 			'steps steps'
@@ -41,6 +42,10 @@
 	}
 	.head {
 		grid-area: head;
+	}
+	/* As big as "Your year on" fits beside the phone, at every width. */
+	h1 {
+		font-size: clamp(1.9rem, 9.7vw, 2.9rem);
 	}
 	.phone {
 		grid-area: phone;
@@ -53,9 +58,17 @@
 	.action {
 		grid-area: action;
 	}
-	@media (min-width: 56rem) {
+	@media (min-width: 27rem) {
 		.layout {
-			grid-template-columns: 1fr 15rem 1fr;
+			grid-template-columns: minmax(0, 1fr) 7.5rem;
+		}
+	}
+	@media (min-width: 56rem) {
+		h1 {
+			font-size: min(4.9vw, 4rem);
+		}
+		.layout {
+			grid-template-columns: minmax(0, 1fr) 15rem minmax(0, 1fr);
 			grid-template-areas:
 				'head phone action'
 				'steps phone action';

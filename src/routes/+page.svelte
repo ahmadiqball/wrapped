@@ -5,7 +5,7 @@
 	import Phone from '#lib/site/Phone.svelte';
 	import { goodreadsFrames, letterboxdFrames, stravaFrames } from '#lib/site/previews.ts';
 
-	// Films, books and sport take turns on the phone.
+	// Letterboxd, Goodreads and Strava take turns on the phone.
 	const mixed = goodreadsFrames
 		.flatMap((g, i) => [letterboxdFrames[i], g, stravaFrames[(i + 1) % stravaFrames.length]])
 		.slice(0, 6);
@@ -14,7 +14,7 @@
 		{
 			id: 'goodreads',
 			name: 'Goodreads',
-			blurb: 'Your year in books',
+			blurb: 'Make your wrap',
 			href: resolve('/goodreads'),
 			peek: [goodreadsFrames[0], goodreadsFrames[2]],
 			tone: 'bg-linear-160 from-sun to-[#ff9a3c]'
@@ -22,7 +22,7 @@
 		{
 			id: 'letterboxd',
 			name: 'Letterboxd',
-			blurb: 'Your year in film',
+			blurb: 'Make your wrap',
 			href: resolve('/letterboxd'),
 			peek: [letterboxdFrames[1], letterboxdFrames[3]],
 			tone: 'bg-linear-160 from-coral to-[#d9365f] text-white'
@@ -30,7 +30,7 @@
 		{
 			id: 'strava',
 			name: 'Strava',
-			blurb: 'Your year in sport',
+			blurb: 'Make your wrap',
 			href: resolve('/strava'),
 			peek: [stravaFrames[1], stravaFrames[3]],
 			tone: 'bg-linear-160 from-[#3a4250] to-[#14161b] text-white'
@@ -48,7 +48,7 @@
 	title="Wrapped for anything"
 	description="Turn your own data export into Instagram Story cards. Your data stays in your browser."
 	image="og/home.jpg"
-	alt="Your year, as Stories: sample cards for books, films and sport"
+	alt="Your year, as Stories: sample cards from Goodreads, Letterboxd and Strava"
 />
 
 <main class="mx-auto flex min-h-dvh max-w-6xl flex-col gap-10 px-5 pt-4 pb-16 sm:px-8">
@@ -60,13 +60,13 @@
 				Your year,<br />as <span class="text-coral">Stories.</span>
 			</h1>
 			<p class="muted max-w-[34ch] text-lg leading-snug sm:text-xl">
-				Books from Goodreads, films from Letterboxd, sport from Strava. Drop in your export and tap
-				through your year, ready for Instagram. Your file is never uploaded.
+				From Goodreads, Letterboxd or Strava. Drop in your export and tap through your year, ready
+				for Instagram. Your file is never uploaded.
 			</p>
 			<div class="flex flex-wrap justify-center gap-3 lg:justify-start">
-				<a class="btn" href={resolve('/goodreads')}>Make my books wrap</a>
-				<a class="btn-ghost" href={resolve('/letterboxd')}>Make my film wrap</a>
-				<a class="btn-ghost" href={resolve('/strava')}>Make my sport wrap</a>
+				<a class="btn" href={resolve('/goodreads')}>Make my Goodreads wrap</a>
+				<a class="btn-ghost" href={resolve('/letterboxd')}>Make my Letterboxd wrap</a>
+				<a class="btn-ghost" href={resolve('/strava')}>Make my Strava wrap</a>
 			</div>
 		</div>
 

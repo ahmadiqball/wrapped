@@ -275,9 +275,9 @@
 
 <Seo
 	title="Strava · Wrapped for anything"
-	description="Your year in sport as Instagram Story cards, with your routes on real 3D maps, made from your Strava export in your browser."
+	description="Your year on Strava as Instagram Story cards, with your routes on real 3D maps, made from your export in your browser."
 	image="og/strava.jpg"
-	alt="Sample Story cards of a year in sport, with routes on 3D maps"
+	alt="Sample Story cards of a year on Strava, with routes on 3D maps"
 />
 
 <main class="mx-auto flex min-h-dvh max-w-6xl flex-col gap-8 px-5 pt-4 pb-16 sm:px-8">
@@ -285,7 +285,7 @@
 
 	{#if !records}
 		<UploadLayout
-			title={['Your year in', 'sport.']}
+			title={['Your year on', 'Strava.']}
 			lede="From your Strava export, with your routes on real 3D maps."
 			frames={stravaFrames}
 		>
@@ -344,7 +344,7 @@
 	{:else if deck && stats}
 		<section class="flex flex-col gap-5">
 			<h1 class="text-[clamp(2.25rem,7vw,3.5rem)] leading-[0.95] font-bold tracking-[-0.04em]">
-				Your {year} in <span class="text-coral">sport.</span>
+				Your {year} on <span class="text-coral">Strava.</span>
 			</h1>
 			{#if isSample}
 				<p

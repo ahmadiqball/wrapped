@@ -24,7 +24,7 @@ export const letterboxdFrames = [
 ];
 
 export const stravaFrames = [
-	frame('previews/strava-01-year.webp', 'Sample card: a year of sport in four numbers'),
+	frame('previews/strava-01-year.webp', 'Sample card: a year on Strava in four numbers'),
 	frame('previews/strava-03-city.webp', 'Sample card: routes glowing on a 3D map of Barcelona'),
 	frame('previews/strava-09-clock.webp', 'Sample card: every run around a 24-hour clock'),
 	frame('previews/strava-16-recap.webp', 'Sample card: every route of the year in a grid')
