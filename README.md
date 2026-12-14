@@ -2,7 +2,7 @@
 
 Turn your own data export into a year-end deck of Instagram Story cards (1080 × 1920).
 Everything runs in the browser: the file is parsed, the stats are computed and the cards
-are drawn and exported on your device. Nothing is uploaded, and there is no server code.
+are drawn and exported on your device. Your file is never uploaded, and there is no server code.
 The site is prerendered to static files.
 
 | Source     | Status                                           |
@@ -11,7 +11,7 @@ The site is prerendered to static files.
 | Letterboxd | Ready (`/letterboxd`, export ZIP or `diary.csv`) |
 | Strava     | Ready (`/strava`, archive ZIP)                   |
 
-**The only network calls are for pictures and facts.** Goodreads covers come from Open
+**The only network calls are for pictures, facts and a visit count.** Goodreads covers come from Open
 Library by ISBN. Letterboxd posters and film details (runtime, director) come from Wikipedia
 and Wikidata by title and release year, with no API key. Those services see which books or
 films are looked up, never ratings, dates or anything else in the file. Strava cards show
@@ -20,6 +20,11 @@ terrain from the public [Mapzen terrain tiles](https://registry.opendata.aws/ter
 Amazon S3, with no API key. Those two see which map areas are loaded (so roughly where someone
 trains), never a route or anything else in the file, and the page has a switch to turn maps off.
 Each page says so next to the upload.
+
+**Visits are counted with [GoatCounter](https://www.goatcounter.com)**, which sets no cookies:
+which page was opened, and once per browser that someone made a wrap from their own file
+(`people` is the total, `people-strava` and so on per deck; see `src/lib/core/count.ts`). Nothing
+from anyone's file is sent, and only the live site counts.
 
 ## How to use it
 
@@ -39,7 +44,8 @@ Each page says so next to the upload.
    minute to two minutes each, and the Stories wait meanwhile. Browsers that can't encode video only
    offer images. The file downloads by itself once made. On Android the share menu then opens too; after a long
    wait, such as a video, tap **Share** in the note that appears. On an iPhone the share menu opens instead: pick **Save Image** there, since web pages
-   can't write to Photos. Tap **Hide** on a card in the deck view to leave it out of the Stories and Save all.
+   can't write to Photos. Each card outside the Stories has its own **Save** button that works
+   the same way. Tap **Hide** on a card in the deck view to leave it out of the Stories and Save all.
 
 No export handy? `/goodreads?sample` loads a sample library.
 
@@ -66,7 +72,8 @@ Only diary entries count, since that's where watch dates are. No export handy?
    `activities.csv` works too, without routes.
 4. The maps are drawn first, then the Stories open. Cards the data can't fill are left out (no
    road and trail split for a cyclist, no maps without GPS).
-5. Under the cards are **stickers**: see-through PNGs to put on top of your own photos.
+5. Under the cards are **stickers**: see-through PNGs to put on top of your own photos. **Save**
+   downloads them the same way as cards.
 
 The first and last 200 to 400 m of every mapped route are cut off. Strava exports call road and
 trail runs alike "Run", so a run counts as trail from 15 m of climbing per km. "Quickest 10 km" is the

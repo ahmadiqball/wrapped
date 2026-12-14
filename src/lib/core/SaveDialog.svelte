@@ -8,7 +8,7 @@
 	import { onMount } from 'svelte';
 	import { cardFileName } from './deck';
 	import type { PngCache } from './export';
-	import { canShareFiles, device, downloadFiles, shareFiles, type CardFile } from './share';
+	import { downloadFiles, savesByShare, shareFiles, type CardFile } from './share';
 	import type { VideoCache } from './video';
 	import type { CardDef, Deck } from './types';
 
@@ -46,11 +46,21 @@
 	const percent = $derived(Math.round(((progress.card + progress.part) / picked.length) * 100));
 	const what = $derived(`${kind}${many ? 's' : ''}`);
 
-	onMount(() => {
+	// Each step swaps the buttons, so bring the focus back in or keys would reach the page behind.
+	$effect(() => {
+		void step;
 		dialog?.focus();
+	});
+
+	onMount(() => {
+		const { overflow } = document.body.style;
+		document.body.style.overflow = 'hidden';
 		// Start on the image right away: it's the quick one, and this hides the wait.
 		if (!many) pngs.get(picked[0].card).catch(() => {});
-		return () => job?.abort();
+		return () => {
+			document.body.style.overflow = overflow;
+			job?.abort();
+		};
 	});
 
 	const isAbort = (err: unknown) => err instanceof DOMException && err.name === 'AbortError';
@@ -94,7 +104,7 @@
 	async function save() {
 		error = '';
 		const type = kind === 'video' ? 'video/mp4' : 'image/png';
-		if (device() !== 'ios' || !canShareFiles(type)) {
+		if (!savesByShare(type)) {
 			await downloadFiles(files);
 			return onclose(files);
 		}
@@ -208,7 +218,7 @@
 	.scrim {
 		position: fixed;
 		inset: 0;
-		z-index: 2;
+		z-index: 60;
 		display: grid;
 		place-items: center;
 		padding: 20px;

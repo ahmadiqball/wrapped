@@ -7,11 +7,12 @@
 	import ScaledCard from './ScaledCard.svelte';
 	import { fitScale } from './canvas';
 	import SaveDialog from './SaveDialog.svelte';
+	import SavedNote from './SavedNote.svelte';
 	import { visibleCards } from './deck';
 	import { devTools } from './dev.svelte';
 	import { createPngCache } from './export';
 	import { canRecordVideo, createVideoCache } from './video';
-	import { canShareFiles, device, shareFiles, type CardFile } from './share';
+	import type { CardFile } from './share';
 	import * as music from './music';
 	import type { Deck } from './types';
 
@@ -142,13 +143,12 @@
 		e.preventDefault();
 	}
 
-	/** Files just downloaded: a short note says so, with a way to share them too. */
+	/** Files just downloaded; a short note says so and offers to share them. */
 	let saved = $state.raw<CardFile[]>([]);
-	const savedType = $derived(saved[0]?.blob.type === 'video/mp4' ? 'video/mp4' : 'image/png');
 	$effect(() => {
-		if (!saved.length || sharing) return;
-		const timer = setTimeout(() => (saved = []), 12_000);
-		return () => clearTimeout(timer);
+		if (!sharing) return;
+		music.pause();
+		return () => music.resume();
 	});
 
 	function openSave(what: 'one' | 'all') {
@@ -161,24 +161,6 @@
 		saving = null;
 		saved = files;
 		music.resume();
-		// On Android the share menu follows the download. The browser only allows that shortly
-		// after a tap, so after a long wait (a video) the note's Share button is the way in.
-		if (files.length && device() === 'android' && canShareFiles(savedType)) void shareSaved();
-	}
-
-	async function shareSaved() {
-		if (sharing) return;
-		sharing = true;
-		music.pause();
-		try {
-			if ((await shareFiles(saved)) === 'shared') saved = [];
-		} catch (err) {
-			// The files are already saved, so a failed share loses nothing.
-			console.error('[share]', err);
-		} finally {
-			sharing = false;
-			music.resume();
-		}
 	}
 </script>
 
@@ -300,15 +282,8 @@
 	</div>
 
 	{#if saved.length}
-		<div class="saved" role="status" style:bottom="calc({ACTIONS_H}px + 12px)">
-			<span>
-				{saved.length > 1 ? `${saved.length} cards saved` : 'Saved'} to your {device() === 'android'
-					? 'gallery'
-					: 'downloads'}
-			</span>
-			{#if canShareFiles(savedType)}
-				<button type="button" onclick={shareSaved}>Share</button>
-			{/if}
+		<div style:--note-bottom="{ACTIONS_H + 12}px">
+			<SavedNote files={saved} onclose={() => (saved = [])} bind:sharing />
 		</div>
 	{/if}
 
@@ -417,30 +392,6 @@
 		border-radius: 999px;
 		color: #fff;
 		filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.6));
-	}
-
-	.saved {
-		position: absolute;
-		z-index: 1;
-		display: flex;
-		align-items: center;
-		gap: 14px;
-		min-height: 48px;
-		padding: 4px 20px;
-		border-radius: 999px;
-		background: var(--color-paper);
-		color: var(--color-ink);
-		font: 600 15px/1.2 var(--font-ui);
-		white-space: nowrap;
-		box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
-	}
-	.saved button {
-		min-height: 40px;
-		margin-right: -8px;
-		padding: 0 8px;
-		font-weight: 700;
-		text-decoration: underline;
-		text-underline-offset: 3px;
 	}
 
 	.actions {

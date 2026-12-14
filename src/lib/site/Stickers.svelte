@@ -1,7 +1,8 @@
-<!-- See-through pictures to lay over your own photos, each with one button to share or save it. -->
+<!-- See-through pictures to lay over your own photos, each with one button that saves it (and, on Android, then opens the share menu). -->
 <script lang="ts" generics="Stats">
 	import { renderStickerPng } from '#lib/core/export.ts';
-	import { canShareFiles, shareOrDownload } from '#lib/core/share.ts';
+	import SavedNote from '#lib/core/SavedNote.svelte';
+	import { downloadFiles, savesByShare, shareFiles, type CardFile } from '#lib/core/share.ts';
 	import type { StickerDef } from '#lib/core/types.ts';
 
 	interface Props {
@@ -20,17 +21,22 @@
 	let note = $state('');
 	let widths = $state<number[]>([]);
 	let heights = $state<number[]>([]);
-	const sharing = canShareFiles(); // Only shown once a file is loaded, so never prerendered.
+	let saved = $state.raw<CardFile[]>([]);
 
 	async function save(s: StickerDef<Stats>) {
 		if (busy) return;
 		busy = s.id;
 		note = '';
+		saved = [];
 		try {
 			if (made?.stats !== stats) made = { stats, pngs: {} };
 			const blob = (made.pngs[s.id] ??= await renderStickerPng(s, stats));
-			const result = await shareOrDownload(blob, `${slug}-sticker-${s.id}.png`);
-			if (result === 'needs-tap') note = 'Ready. Tap once more to share it.';
+			const files = [{ blob, filename: `${slug}-sticker-${s.id}.png` }];
+			if (!savesByShare('image/png')) {
+				await downloadFiles(files);
+				saved = files;
+			} else if ((await shareFiles(files)) === 'needs-tap')
+				note = 'Ready. Tap once more to save it.';
 		} catch {
 			note = "That one couldn't be made. Try again.";
 		} finally {
@@ -65,13 +71,14 @@
 						</div>
 					</div>
 					<button type="button" class="btn-ghost" disabled={busy !== null} onclick={() => save(s)}>
-						{busy === s.id ? 'Making it…' : `${sharing ? 'Share' : 'Save'} ${s.name.toLowerCase()}`}
+						{busy === s.id ? 'Making it…' : `Save ${s.name.toLowerCase()}`}
 					</button>
 				</li>
 			{/each}
 		</ul>
 		<p role="status" class="min-h-6 font-medium">{note}</p>
 	</section>
+	{#if saved.length}<SavedNote files={saved} onclose={() => (saved = [])} />{/if}
 {/if}
 
 <style>

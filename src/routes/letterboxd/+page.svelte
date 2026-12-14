@@ -3,9 +3,9 @@
 	import { page } from '$app/state';
 	import { onMount, untrack } from 'svelte';
 	import { forget, persist, restore } from '#lib/core/session.ts';
-	import CardFrame from '#lib/core/CardFrame.svelte';
-	import ScaledCard from '#lib/core/ScaledCard.svelte';
+	import { countPerson } from '#lib/core/count.ts';
 	import StoryViewer from '#lib/core/StoryViewer.svelte';
+	import DeckGrid from '#lib/site/DeckGrid.svelte';
 	import DropZone from '#lib/site/DropZone.svelte';
 	import SiteHeader from '#lib/site/SiteHeader.svelte';
 	import Steps from '#lib/site/Steps.svelte';
@@ -50,7 +50,6 @@
 	/** Keeps the loading screen under the Stories while they zoom open, so the grid doesn't flash. */
 	let curtain = $state(false);
 	const track = soundtrack.letterboxd;
-	let thumbW = $state(0);
 
 	const years = $derived(records ? readYears(records) : []);
 	const year = $derived(picked ?? years[0] ?? null);
@@ -130,6 +129,7 @@
 			autoplay = play;
 			isSample = sample;
 			picked = null;
+			if (!sample) countPerson('letterboxd');
 		} catch (err) {
 			error = err instanceof Error ? err.message : 'Could not read that file.';
 		}
@@ -355,42 +355,17 @@
 			</ul>
 		</section>
 
-		<ul class="deck grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4">
-			{#each shelf as card, i (card.id)}
-				{@const Card = card.component}
-				{@const off = hidden.includes(card.id)}
-				<li class="relative" class:off>
-					<button
-						type="button"
-						bind:clientWidth={thumbW}
-						class="thumb block w-full overflow-hidden rounded-2xl"
-						onclick={() => {
-							if (off) return toggleCard(card.id);
-							primeMusic();
-							viewing = cards.findIndex((c) => c.id === card.id);
-						}}
-						aria-label={off
-							? `Show card ${i + 1} again: ${card.id}`
-							: `Open card ${i + 1}: ${card.id}`}
-					>
-						<ScaledCard scale={thumbW / 1080}>
-							<CardFrame theme={deck.theme} year={deck.year}>
-								<Card stats={deck.stats} year={deck.year} />
-							</CardFrame>
-						</ScaledCard>
-					</button>
-					<button
-						type="button"
-						class="hide"
-						aria-pressed={off}
-						disabled={!off && cards.length <= 1}
-						onclick={() => toggleCard(card.id)}
-					>
-						{off ? 'Show' : 'Hide'}
-					</button>
-				</li>
-			{/each}
-		</ul>
+		<DeckGrid
+			{deck}
+			{shelf}
+			{cards}
+			{hidden}
+			ontoggle={toggleCard}
+			onopen={(i: number) => {
+				primeMusic();
+				viewing = i;
+			}}
+		/>
 	{/if}
 </main>
 
@@ -408,55 +383,3 @@
 {#if deck && viewing !== null}
 	<StoryViewer {deck} start={viewing} music={track} onclose={() => (viewing = null)} />
 {/if}
-
-<style>
-	/* Cards lie a little crooked on the table and straighten when you point at one. */
-	.thumb {
-		box-shadow: 0 14px 30px rgb(80 30 0 / 0.22);
-		transition:
-			transform 0.2s,
-			box-shadow 0.2s;
-	}
-	.deck li:nth-child(odd) .thumb {
-		transform: rotate(-1.5deg);
-	}
-	.deck li:nth-child(even) .thumb {
-		transform: rotate(1.5deg);
-	}
-	.deck li .thumb:hover {
-		transform: translateY(-6px) rotate(0deg);
-		box-shadow: 0 22px 40px rgb(80 30 0 / 0.3);
-	}
-	/* Hide/Show pill on each card; a hidden card stays in the grid, faded, to bring back. */
-	.hide {
-		position: absolute;
-		top: 10px;
-		right: 10px;
-		padding: 6px 14px;
-		border: 2px solid var(--color-ink);
-		border-radius: 999px;
-		background: #fff;
-		color: var(--color-ink);
-		font-size: 0.8rem;
-		font-weight: 700;
-		box-shadow: 0 2px 0 var(--color-ink);
-	}
-	.hide:hover {
-		background: var(--color-sun);
-	}
-	.hide:disabled {
-		display: none;
-	}
-	.off .thumb {
-		opacity: 0.35;
-		filter: grayscale(1);
-	}
-	.off .hide {
-		background: var(--color-sun);
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.thumb {
-			transition: none;
-		}
-	}
-</style>

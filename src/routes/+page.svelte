@@ -46,7 +46,7 @@
 
 <Seo
 	title="Wrapped for anything"
-	description="Turn your own data export into Instagram Story cards. Everything stays in your browser."
+	description="Turn your own data export into Instagram Story cards. Your data stays in your browser."
 	image="og/home.jpg"
 	alt="Your year, as Stories: sample cards for books, films and sport"
 />
@@ -61,7 +61,7 @@
 			</h1>
 			<p class="muted max-w-[34ch] text-lg leading-snug sm:text-xl">
 				Books from Goodreads, films from Letterboxd, sport from Strava. Drop in your export and tap
-				through your year, ready for Instagram. Nothing is uploaded.
+				through your year, ready for Instagram. Your file is never uploaded.
 			</p>
 			<div class="flex flex-wrap justify-center gap-3 lg:justify-start">
 				<a class="btn" href={resolve('/goodreads')}>Make my books wrap</a>
