@@ -4,7 +4,8 @@
 
 	Every card carries the source mark and year and the site credit, inside Instagram's safe
 	area, so a card makes sense when posted on its own. By default the mark and year get a
-	band at the top; with `theme.band: 'bottom'` they sit above the site address in two small lines.
+	band at the top; with `theme.band: 'bottom'` they sit above the site address in two small lines,
+	and with 'line' they share one line with it.
 
 	Full-bleed backdrops: give an element inside a card the class `bleed` and it covers the
 	whole 1080 × 1920 card behind the content.
@@ -30,6 +31,7 @@
 	let { theme, year, animate = false, node = $bindable(), children }: Props = $props();
 	const Mark = $derived(theme.mark);
 	const top = $derived((theme.band ?? 'top') === 'top');
+	const inline = $derived(theme.band === 'line');
 </script>
 
 <div
@@ -42,6 +44,7 @@
 	style:--safe-bottom="{SAFE_BOTTOM}px"
 	style:--safe-x="{SAFE_X}px"
 	class:band-bottom={!top}
+	class:band-line={inline}
 >
 	{#if top}
 		<header class="band top">
@@ -56,7 +59,10 @@
 
 	<footer class="band bottom">
 		{#if !top}
-			<span class="line"><span class="year">{year}</span>&nbsp;<Mark /></span>
+			<span class="line">
+				{#if inline}<Mark />&nbsp;<span class="year">{year}</span>
+				{:else}<span class="year">{year}</span>&nbsp;<Mark />{/if}
+			</span>
 		{/if}
 		<span class="line site">{SITE_CREDIT}</span>
 	</footer>
@@ -141,6 +147,19 @@
 		flex-direction: column;
 		justify-content: center;
 		gap: 10px;
+	}
+	.band-line .bottom {
+		flex-direction: row;
+		align-items: flex-start;
+		justify-content: space-between;
+		padding-top: 28px;
+		box-sizing: border-box;
+		font-size: 25px;
+		letter-spacing: 0;
+		text-transform: none;
+	}
+	.band-line .site {
+		letter-spacing: 0;
 	}
 	.line {
 		display: inline-flex;

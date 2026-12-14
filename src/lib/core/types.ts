@@ -16,6 +16,15 @@ export interface CardDef<Stats> {
 	skip?(stats: Stats): boolean;
 }
 
+/** A see-through picture to lay over your own photo in Instagram. */
+export interface StickerDef<Stats> {
+	id: string;
+	/** Said under it on the page, e.g. "Longest run". */
+	name: string;
+	component: Component<{ stats: Stats }>;
+	skip?(stats: Stats): boolean;
+}
+
 /** How a source dresses the shared card frame. */
 export interface SourceTheme {
 	/** Class put on the card root; the source's theme.css hangs its CSS variables off it. */
@@ -25,8 +34,9 @@ export interface SourceTheme {
 	/**
 	 * Where the mark and year go: their own band at the top (default), or folded into the
 	 * small credit line at the bottom, which leaves the top of the card to the content.
+	 * 'line' puts them in one quiet line: mark and year left, site address right.
 	 */
-	band?: 'top' | 'bottom';
+	band?: 'top' | 'bottom' | 'line';
 }
 
 export interface WrapSource<Rec, Stats> {
@@ -46,6 +56,7 @@ export interface WrapSource<Rec, Stats> {
 		onProgress?: (done: number, total: number, partial: Stats) => void
 	): Promise<Stats>;
 	cards: CardDef<Stats>[];
+	stickers?: StickerDef<Stats>[];
 	theme: SourceTheme;
 }
 

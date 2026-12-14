@@ -23,6 +23,13 @@ export const letterboxdFrames = [
 	frame('previews/letterboxd-06-director.webp', 'Sample card: your director, Denis Villeneuve')
 ];
 
+export const stravaFrames = [
+	frame('previews/strava-01-year.webp', 'Sample card: a year of sport in four numbers'),
+	frame('previews/strava-03-city.webp', 'Sample card: routes glowing on a 3D map of Barcelona'),
+	frame('previews/strava-09-clock.webp', 'Sample card: every run around a 24-hour clock'),
+	frame('previews/strava-16-recap.webp', 'Sample card: every route of the year in a grid')
+];
+
 /**
  * Stories soundtrack per wrap: CC0 tracks in ./music, named after the source. A source
  * without a file simply has no music.
@@ -35,5 +42,6 @@ const tracks = import.meta.glob<string>('./music/*.mp3', {
 
 export const soundtrack = {
 	goodreads: tracks['./music/goodreads.mp3'] as string | undefined,
-	letterboxd: tracks['./music/letterboxd.mp3'] as string | undefined
+	letterboxd: tracks['./music/letterboxd.mp3'] as string | undefined,
+	strava: tracks['./music/strava.mp3'] as string | undefined
 };

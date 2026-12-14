@@ -15,4 +15,10 @@
   twice, seven rewatches, one unrated, half-star ratings) plus a few from 2025. Column names
   follow the export as commonly documented; check them against a real export when one arrives.
 
+- `strava-sample/`: a **synthetic** Strava archive: `activities.csv` (written by `generate.mjs`) and
+  `routes.txt` (written by `routes.mjs`). The training is made up; the routes are computer-drawn
+  loops along real streets and trails around Barcelona, Montserrat, San Sebastián and Valencia, and
+  nobody ran them. Street data © OpenStreetMap contributors (ODbL). Activity ids start at 9000001.
+  Times are meant as they read, so the page shifts them to the viewer's time zone.
+
 Real exports from the owner, once anonymised, go next to it.

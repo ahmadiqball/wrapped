@@ -6,11 +6,12 @@
 	interface Props {
 		/** What is being fetched, e.g. "posters". */
 		what: string;
+		doing?: string;
 		progress: { done: number; total: number } | null;
 		onskip: () => void;
 	}
 
-	let { what, progress, onskip }: Props = $props();
+	let { what, doing = 'Finding', progress, onskip }: Props = $props();
 
 	const share = $derived(progress && progress.total ? progress.done / progress.total : 0);
 </script>
@@ -23,7 +24,7 @@
 	<div class="bar" aria-hidden="true"><b style:width="{Math.max(6, share * 100)}%"></b></div>
 	<p class="muted min-h-6">
 		{#if progress && progress.total}
-			Finding {what}: {progress.done} of {progress.total}
+			{doing} {what}: {progress.done} of {progress.total}
 		{:else}
 			Reading your file
 		{/if}

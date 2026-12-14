@@ -55,9 +55,12 @@
 		"@fontsource/lato": "^5.3.1",
 		"@fontsource/libre-baskerville": "^5.3.1",
 		"@fontsource/merriweather": "^5.3.1",
+		"@mapbox/vector-tile": "^3.0.0",
 		"fflate": "^0.8.4",
+		"maplibre-gl": "^5.24.1",
 		"mediabunny": "^1.66.7",
 		"modern-screenshot": "^4.7.0",
-		"papaparse": "^5.7.1"
+		"papaparse": "^5.7.1",
+		"pbf": "^5.2.1"
 	}
 }

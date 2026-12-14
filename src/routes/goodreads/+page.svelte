@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Seo from '#lib/site/Seo.svelte';
 	import { page } from '$app/state';
 	import { onMount, untrack } from 'svelte';
 	import { forget, persist, restore } from '#lib/core/session.ts';
@@ -214,13 +215,12 @@
 	Come back here and choose that file below. Your cards are ready in seconds.
 {/snippet}
 
-<svelte:head>
-	<title>Goodreads · Wrapped for anything</title>
-	<meta
-		name="description"
-		content="Your year in books as Instagram Story cards, made from your Goodreads export in your browser."
-	/>
-</svelte:head>
+<Seo
+	title="Goodreads · Wrapped for anything"
+	description="Your year in books as Instagram Story cards, made from your Goodreads export in your browser."
+	image="og/goodreads.jpg"
+	alt="Sample Story cards of a year in books"
+/>
 
 <main class="mx-auto flex min-h-dvh max-w-6xl flex-col gap-8 px-5 pt-4 pb-16 sm:px-8">
 	<SiteHeader />

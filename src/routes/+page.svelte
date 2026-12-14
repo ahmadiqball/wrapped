@@ -1,13 +1,15 @@
 <script lang="ts">
+	import Seo from '#lib/site/Seo.svelte';
 	import { resolve } from '$app/paths';
 	import Logo from '#lib/site/Logo.svelte';
 	import Phone from '#lib/site/Phone.svelte';
-	import { goodreadsFrames, letterboxdFrames } from '#lib/site/previews.ts';
+	import { goodreadsFrames, letterboxdFrames, stravaFrames } from '#lib/site/previews.ts';
 
-	// Books and films take turns on the phone.
-	const mixed = goodreadsFrames.flatMap((g, i) => [letterboxdFrames[i], g]).slice(0, 6);
+	// Films, books and sport take turns on the phone.
+	const mixed = goodreadsFrames
+		.flatMap((g, i) => [letterboxdFrames[i], g, stravaFrames[(i + 1) % stravaFrames.length]])
+		.slice(0, 6);
 
-	// Sources become links as their routes land (M3 Strava next).
 	const sources = [
 		{
 			id: 'goodreads',
@@ -24,23 +26,30 @@
 			href: resolve('/letterboxd'),
 			peek: [letterboxdFrames[1], letterboxdFrames[3]],
 			tone: 'bg-linear-160 from-coral to-[#d9365f] text-white'
+		},
+		{
+			id: 'strava',
+			name: 'Strava',
+			blurb: 'Your year in sport',
+			href: resolve('/strava'),
+			peek: [stravaFrames[1], stravaFrames[3]],
+			tone: 'bg-linear-160 from-[#3a4250] to-[#14161b] text-white'
 		}
 	];
 
 	const how = [
-		'Export your data from the site. About a minute.',
+		'Export your data from the site. Minutes for most, a few hours for Strava.',
 		'Drop the file here. It never leaves your browser.',
 		'Tap through your Stories, then share or save them.'
 	];
 </script>
 
-<svelte:head>
-	<title>Wrapped for anything</title>
-	<meta
-		name="description"
-		content="Turn your own data export into Instagram Story cards. Everything stays in your browser."
-	/>
-</svelte:head>
+<Seo
+	title="Wrapped for anything"
+	description="Turn your own data export into Instagram Story cards. Everything stays in your browser."
+	image="og/home.jpg"
+	alt="Your year, as Stories: sample cards for books, films and sport"
+/>
 
 <main class="mx-auto flex min-h-dvh max-w-6xl flex-col gap-10 px-5 pt-4 pb-16 sm:px-8">
 	<header class="flex min-h-12 items-center"><Logo /></header>
@@ -51,12 +60,13 @@
 				Your year,<br />as <span class="text-coral">Stories.</span>
 			</h1>
 			<p class="muted max-w-[34ch] text-lg leading-snug sm:text-xl">
-				Books from Goodreads, films from Letterboxd. Drop in your export and tap through your year,
-				ready for Instagram. Nothing is uploaded.
+				Books from Goodreads, films from Letterboxd, sport from Strava. Drop in your export and tap
+				through your year, ready for Instagram. Nothing is uploaded.
 			</p>
 			<div class="flex flex-wrap justify-center gap-3 lg:justify-start">
 				<a class="btn" href={resolve('/goodreads')}>Make my books wrap</a>
 				<a class="btn-ghost" href={resolve('/letterboxd')}>Make my film wrap</a>
+				<a class="btn-ghost" href={resolve('/strava')}>Make my sport wrap</a>
 			</div>
 		</div>
 
@@ -67,7 +77,7 @@
 		</div>
 	</section>
 
-	<ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+	<ul class="grid gap-4 lg:grid-cols-3">
 		{#each sources as s (s.id)}
 			<li>
 				<a href={s.href} class="source {s.tone}">
@@ -80,13 +90,6 @@
 				</a>
 			</li>
 		{/each}
-		<li class="sm:col-span-2 lg:col-span-1">
-			<div class="source soon">
-				<span class="go">soon</span>
-				<b class="text-[1.75rem] tracking-[-0.03em]">Strava</b>
-				<span>Your year in sport</span>
-			</div>
-		</li>
 	</ul>
 
 	<section class="grid gap-4 md:grid-cols-3" aria-label="How it works">
@@ -195,14 +198,6 @@
 		width: 5.75rem;
 		border-radius: 0.6rem;
 		box-shadow: 0 10px 30px rgb(0 0 0 / 0.35);
-	}
-	.soon {
-		border: 2px dashed rgb(34 26 16 / 0.3);
-		color: rgb(34 26 16 / 0.6);
-	}
-	.soon .go {
-		padding: 0 0.9rem;
-		font-size: 0.85rem;
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.source,

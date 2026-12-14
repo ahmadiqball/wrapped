@@ -2,7 +2,7 @@ import { mount, tick, unmount } from 'svelte';
 import { domToBlob } from 'modern-screenshot';
 import ExportHost from './ExportHost.svelte';
 import { CARD_H, CARD_W } from './canvas';
-import type { CardDef, Deck } from './types';
+import type { CardDef, Deck, StickerDef } from './types';
 
 /**
  * Wait until everything the capture needs is really there. Skipping this is how you get
@@ -101,3 +101,39 @@ export function createPngCache<Stats>(deck: Deck<Stats>) {
 }
 
 export type PngCache<Stats> = ReturnType<typeof createPngCache<Stats>>;
+
+/** Render a sticker (see-through, as tall as its content) and capture it as a PNG. */
+export async function renderStickerPng<Stats>(
+	sticker: StickerDef<Stats>,
+	stats: Stats
+): Promise<Blob> {
+	const host = document.createElement('div');
+	host.setAttribute('aria-hidden', 'true');
+	Object.assign(host.style, {
+		position: 'fixed',
+		top: '0',
+		left: `-${CARD_W * 2}px`,
+		width: `${CARD_W}px`,
+		pointerEvents: 'none'
+	});
+	document.body.append(host);
+
+	const instance = mount(sticker.component, { target: host, props: { stats } });
+	try {
+		await tick();
+		const node = host.firstElementChild;
+		if (!(node instanceof HTMLElement)) throw new Error('Sticker did not render');
+		await waitForAssets(node);
+		const blob = await domToBlob(node, {
+			width: node.offsetWidth,
+			height: node.offsetHeight,
+			scale: 1,
+			type: 'image/png'
+		});
+		if (!blob) throw new Error('Capture returned nothing');
+		return blob;
+	} finally {
+		await unmount(instance);
+		host.remove();
+	}
+}

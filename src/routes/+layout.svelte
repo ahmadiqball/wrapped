@@ -1,13 +1,16 @@
 <script lang="ts">
 	import './layout.css';
-	import favicon from '#lib/assets/favicon.svg';
+	import { asset } from '$app/paths';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
 </script>
 
 <svelte:head>
-	<link rel="icon" href={favicon} />
+	<!-- Real files, not only an SVG: Safari, home screens and search engines want these. -->
+	<link rel="icon" href={asset('favicon.ico')} sizes="32x32" />
+	<link rel="icon" href={asset('favicon.svg')} type="image/svg+xml" />
+	<link rel="apple-touch-icon" href={asset('apple-touch-icon.png')} />
 </svelte:head>
 
 {@render children()}

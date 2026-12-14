@@ -1,0 +1,46 @@
+/*
+ * Strava: real maps and photos edge to edge, with one small, quiet block of words at the
+ * bottom left, like an activity page. Orange is for the person's own routes and numbers that
+ * matter; everything else is white. One typeface, Inter Tight, never big.
+ */
+.theme-strava {
+	--card-bg: #0b0b0d;
+	--card-fg: #ffffff;
+	--card-muted: rgb(255 255 255 / 0.65);
+	--font-display: 'Inter Tight Variable', Arial, sans-serif;
+	--font-data: 'Inter Tight Variable', Arial, sans-serif;
+	--st-orange: #ff6a2b;
+	--st-white: #e9ebf0;
+	--body-bottom: 440px;
+}
+
+/* The words sit at the bottom of every card, so long titles grow upwards. */
+.card.theme-strava .body {
+	justify-content: flex-end;
+}
+
+/* A slow push into maps and photos while the card is on screen, and in its video. */
+.theme-strava.animate .drift {
+	animation: st-drift 15s linear both;
+}
+@keyframes st-drift {
+	from {
+		transform: scale(1);
+	}
+	to {
+		transform: scale(1.07);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.theme-strava.animate .drift {
+		animation: none;
+	}
+}
+
+/* The recap fills the card further down than the others. */
+.theme-strava:has(.low) {
+	--body-bottom: 316px;
+}
+.card.theme-strava:has(.low) .bottom {
+	bottom: 216px;
+}

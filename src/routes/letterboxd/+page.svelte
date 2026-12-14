@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Seo from '#lib/site/Seo.svelte';
 	import { page } from '$app/state';
 	import { onMount, untrack } from 'svelte';
 	import { forget, persist, restore } from '#lib/core/session.ts';
@@ -239,13 +240,12 @@
 	they're found.
 {/snippet}
 
-<svelte:head>
-	<title>Letterboxd · Wrapped for anything</title>
-	<meta
-		name="description"
-		content="Your year in film as Instagram Story cards, made from your Letterboxd export in your browser."
-	/>
-</svelte:head>
+<Seo
+	title="Letterboxd · Wrapped for anything"
+	description="Your year in film as Instagram Story cards, made from your Letterboxd export in your browser."
+	image="og/letterboxd.jpg"
+	alt="Sample Story cards of a year in film"
+/>
 
 <main class="mx-auto flex min-h-dvh max-w-6xl flex-col gap-8 px-5 pt-4 pb-16 sm:px-8">
 	<SiteHeader />
