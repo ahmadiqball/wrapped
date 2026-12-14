@@ -151,6 +151,7 @@
 		color: #2a211a99;
 	}
 	dd {
+		flex: 1;
 		font-family: var(--font-display);
 		font-weight: 900;
 		min-width: 0;

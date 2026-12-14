@@ -2,6 +2,7 @@ import { mount, tick, unmount } from 'svelte';
 import { domToBlob } from 'modern-screenshot';
 import ExportHost from './ExportHost.svelte';
 import { CARD_H, CARD_W } from './canvas';
+import { lockLines } from './lines';
 import type { CardDef, Deck, StickerDef } from './types';
 
 /**
@@ -55,6 +56,7 @@ export async function renderCardPng<Stats>(deck: Deck<Stats>, card: CardDef<Stat
 		const node = host.firstElementChild;
 		if (!(node instanceof HTMLElement)) throw new Error('Card did not render');
 		await waitForAssets(node);
+		lockLines(node);
 
 		const blob = await domToBlob(node, {
 			width: CARD_W,
@@ -124,6 +126,7 @@ export async function renderStickerPng<Stats>(
 		const node = host.firstElementChild;
 		if (!(node instanceof HTMLElement)) throw new Error('Sticker did not render');
 		await waitForAssets(node);
+		lockLines(node);
 		const blob = await domToBlob(node, {
 			width: node.offsetWidth,
 			height: node.offsetHeight,

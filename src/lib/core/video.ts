@@ -15,6 +15,7 @@ import { BufferTarget, CanvasSource, Mp4OutputFormat, Output, QUALITY_HIGH } fro
 import ExportHost from './ExportHost.svelte';
 import { CARD_H, CARD_W } from './canvas';
 import { waitForAssets } from './export';
+import { lockLines } from './lines';
 import type { CardDef, Deck } from './types';
 
 export interface VideoOptions {
@@ -231,6 +232,7 @@ export async function renderCardVideo<Stats>(
 		await waitForAssets(node);
 		await slimPictures(node);
 		await waitForAssets(node);
+		lockLines(node);
 
 		const animations = node.getAnimations({ subtree: true });
 		for (const a of animations) a.pause();
