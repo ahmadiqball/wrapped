@@ -6,6 +6,7 @@ import type { Activity, StravaStats } from './types';
 import { parse } from './parse';
 import { compute } from './compute';
 import { clockOf, heightFor, quickRun, recordsOf, roadAndTrail, byType } from './facts';
+import { recapOf } from './ui/recap';
 import { drawMaps } from './maps/index';
 import Mark from './Mark.svelte';
 import City from './cards/City.svelte';
@@ -28,12 +29,13 @@ import HighestSticker from './stickers/Highest.svelte';
 import LongestSticker from './stickers/Longest.svelte';
 import PersonaSticker from './stickers/Persona.svelte';
 import QuickestSticker from './stickers/Quickest.svelte';
+import RecapSticker from './stickers/Recap.svelte';
 import RoutesSticker from './stickers/Routes.svelte';
 import YearSticker from './stickers/Year.svelte';
 
 const noLongest = (s: StravaStats) => !recordsOf(s)?.far.route;
 const noClimb = (s: StravaStats) => !s.highest?.route || s.highest.climb < 100;
-const fewRoutes = (s: StravaStats) => s.activities.filter((a) => a.route).length < 6;
+const fewRoutes = (s: StravaStats) => recapOf(s).routes.length < 6;
 
 const strava: WrapSource<Activity, StravaStats> = {
 	id: 'strava',
@@ -88,6 +90,7 @@ const strava: WrapSource<Activity, StravaStats> = {
 			component: QuickestSticker,
 			skip: (s) => !quickRun(s)?.run.route
 		},
+		{ id: 'recap', name: 'Routes and stats', component: RecapSticker, skip: fewRoutes },
 		{ id: 'routes', name: 'All routes', component: RoutesSticker, skip: fewRoutes },
 		{ id: 'persona', name: 'Persona', component: PersonaSticker, skip: (s) => s.count < 5 }
 	]

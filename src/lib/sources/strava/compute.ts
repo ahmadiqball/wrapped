@@ -17,6 +17,16 @@ function most(list: Activity[], of: (a: Activity) => number): Activity | null {
 	return best && of(best) > 0 ? best : null;
 }
 
+/**
+ * A match or a gym session goes round and round one spot: drawn, it's a tangle, not a route.
+ * Those never get a position (see routes.ts), unlike a kayak trip. Laps on a track don't
+ * either, but they make a clear shape, so runs, rides, walks, hikes and swims keep theirs.
+ */
+function withoutTangle(a: Activity): Activity {
+	const tangle = a.sport === 'gym' || (a.sport === 'other' && !a.route?.center);
+	return a.route && tangle ? { ...a, route: null } : a;
+}
+
 /** Years with activities, newest first. */
 export function readYears(all: Activity[]): number[] {
 	return [...new Set(all.map((a) => Number(a.start.slice(0, 4))))].sort((a, b) => b - a);
@@ -39,6 +49,7 @@ function lastYear(all: Activity[], year: number): LastYear | null {
 export function compute(all: Activity[], year: number): StravaStats {
 	const list = all
 		.filter((a) => a.start.startsWith(`${year}-`))
+		.map(withoutTangle)
 		.sort((a, b) => a.start.localeCompare(b.start));
 
 	const months = Array.from({ length: 12 }, () => 0);

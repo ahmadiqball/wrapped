@@ -8,6 +8,7 @@ import {
 	parseActivities,
 	sportOf
 } from '#lib/sources/strava/parse.ts';
+import { recapOf } from '#lib/sources/strava/ui/recap.ts';
 import { compute, readYears } from '#lib/sources/strava/compute.ts';
 
 const csv = readFileSync(
@@ -97,6 +98,57 @@ describe('Strava stats', () => {
 			busiestMonth: null,
 			streak: null,
 			longest: null
+		});
+	});
+});
+
+describe('Strava routes in a year', () => {
+	it('leaves out matches and gym sessions, which are tangles, but still counts them', () => {
+		const spot = {
+			points: [[0, 0] as [number, number], [50, 50] as [number, number]],
+			center: null
+		};
+		const placed = { ...spot, center: [41.4, 2.2] as [number, number] };
+		const base = parseActivities(csv)[0];
+		const made = (
+			[
+				['Run', spot],
+				['Football (Soccer)', spot],
+				['Workout', placed],
+				['Kayaking', placed]
+			] as const
+		).map(([type, route]) => ({
+			...base,
+			type,
+			sport: sportOf(type),
+			route,
+			start: '2026-03-01T08:00'
+		}));
+		const stats = compute(made, 2026);
+		expect(stats.count).toBe(4);
+		expect(stats.activities.filter((a) => a.route).map((a) => a.type)).toEqual(['Run', 'Kayaking']);
+	});
+
+	it('recaps one sport: runs and trail runs, with numbers from those alone', () => {
+		const route = {
+			points: [[0, 0] as [number, number], [50, 50] as [number, number]],
+			center: null
+		};
+		const base = parseActivities(csv)[0];
+		const made = ['Run', 'Trail Run', 'Run', 'Hike', 'Walk'].map((type, i) => ({
+			...base,
+			type,
+			sport: sportOf(type),
+			route: i === 2 ? null : route, // a treadmill run: counted, not drawn
+			distance: 10_000,
+			start: `2026-03-0${i + 1}T08:00`
+		}));
+		const recap = recapOf(compute(made, 2026));
+		expect(recap.routes.map((a) => a.type)).toEqual(['Run', 'Trail Run']);
+		expect(recap).toMatchObject({
+			title: '3 runs in 2026',
+			line: 'On 3 days, 2 with a route',
+			distance: 30_000
 		});
 	});
 });

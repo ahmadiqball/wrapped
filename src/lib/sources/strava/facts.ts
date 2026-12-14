@@ -44,11 +44,6 @@ export function isTrailYear(s: StravaStats): boolean {
 	return movingOf(wild) > movingOf(out) / 2;
 }
 
-/** The sport with the most time in it. */
-export function mainSport(s: StravaStats): Sport | null {
-	return [...s.sports].sort((a, b) => b.moving - a.moving)[0]?.sport ?? null;
-}
-
 /** Strava's own types, grouped, most time first. */
 export function byType(s: StravaStats): { type: string; count: number; moving: number }[] {
 	const types = new Map<string, { type: string; count: number; moving: number }>();
