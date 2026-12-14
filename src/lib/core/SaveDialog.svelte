@@ -1,7 +1,8 @@
 <!--
 	Saving one card or the whole deck: first pick image or video, then wait while it's made.
 	It covers the viewer, which stands still and takes no taps until this closes. Making can
-	be cancelled. Then the result is shown, to save to the gallery, share, or both.
+	be cancelled. Once made, it downloads by itself and this closes. Only an iPhone may need one
+	more tap: there the way into Photos is the share menu, which opens on a tap (see share.ts).
 -->
 <script lang="ts" generics="Stats">
 	import { onMount } from 'svelte';
@@ -21,7 +22,8 @@
 		videos: VideoCache<Stats>;
 		/** Can this browser make videos? null while still finding out. */
 		canVideo: boolean | null;
-		onclose: () => void;
+		/** Gets the files once they're downloaded; nothing when closed without saving that way. */
+		onclose: (saved?: CardFile[]) => void;
 	}
 
 	let { deck, cards, only, pngs, videos, canVideo, onclose }: Props = $props();
@@ -32,10 +34,7 @@
 	let kind = $state<Kind>('image');
 	let error = $state('');
 	let progress = $state({ card: 0, part: 0 });
-	let note = $state('');
-	let files = $state.raw<CardFile[]>([]);
-	/** The finished card on show (the first one, when there are many). */
-	let preview = $state('');
+	let files: CardFile[] = [];
 	let job: AbortController | null = null;
 	let dialog = $state<HTMLElement>();
 
@@ -46,21 +45,12 @@
 	const many = picked.length > 1;
 	const percent = $derived(Math.round(((progress.card + progress.part) / picked.length) * 100));
 	const what = $derived(`${kind}${many ? 's' : ''}`);
-	const shares = $derived(canShareFiles(kind === 'video' ? 'video/mp4' : 'image/png'));
-	const on = device();
 
 	onMount(() => {
 		dialog?.focus();
 		// Start on the image right away: it's the quick one, and this hides the wait.
 		if (!many) pngs.get(picked[0].card).catch(() => {});
 		return () => job?.abort();
-	});
-
-	$effect(() => {
-		if (!files.length) return;
-		const url = URL.createObjectURL(files[0].blob);
-		preview = url;
-		return () => URL.revokeObjectURL(url);
 	});
 
 	const isAbort = (err: unknown) => err instanceof DOMException && err.name === 'AbortError';
@@ -92,8 +82,7 @@
 				made.push({ blob, filename: cardFileName(deck.slug, deck.year, i, card.id, ext) });
 			}
 			files = made;
-			note = '';
-			step = 'ready';
+			await save();
 		} catch (err) {
 			if (isAbort(err) || mine.signal.aborted) return;
 			console.error('[save]', err);
@@ -102,35 +91,20 @@
 		}
 	}
 
-	const them = many ? 'them' : 'it';
-
-	async function share() {
-		error = '';
-		try {
-			if ((await shareFiles(files)) === 'shared') onclose();
-		} catch (err) {
-			console.error('[share]', err);
-			error = `Could not share ${them}. Try saving instead.`;
-		}
-	}
-
 	async function save() {
 		error = '';
-		if (on === 'ios' && shares) {
-			// The share sheet is the only way into Photos there (see share.ts).
-			try {
-				if ((await shareFiles(files)) === 'shared') note = 'Done.';
-			} catch (err) {
-				console.error('[save]', err);
-				error = `Could not save ${them}. Try again?`;
-			}
-			return;
+		const type = kind === 'video' ? 'video/mp4' : 'image/png';
+		if (device() !== 'ios' || !canShareFiles(type)) {
+			await downloadFiles(files);
+			return onclose(files);
 		}
-		await downloadFiles(files);
-		note =
-			on === 'android'
-				? 'Saved. Look in your gallery, under Downloads.'
-				: 'Saved to your downloads.';
+		try {
+			if ((await shareFiles(files)) === 'shared') return onclose();
+		} catch (err) {
+			console.error('[save]', err);
+			error = 'That did not work. Try again?';
+		}
+		step = 'ready';
 	}
 
 	function cancel() {
@@ -215,32 +189,15 @@
 			</p>
 			<button type="button" class="quiet" onclick={cancel}>Cancel</button>
 		{:else}
-			<h2 id="save-title">Your {many ? `${files.length} ${what} are` : `${what} is`} ready</h2>
-			{#if preview}
-				<div class="preview" class:stack={many}>
-					{#if kind === 'video'}
-						<video src={preview} autoplay loop muted playsinline></video>
-					{:else}
-						<img src={preview} alt="The finished card" />
-					{/if}
-				</div>
-			{/if}
-			<div class="ends">
-				<button type="button" class="go" onclick={save}>
-					{on === 'desktop' ? 'Download' : 'Save to gallery'}
-				</button>
-				{#if shares}<button type="button" class="go light" onclick={share}>Share</button>{/if}
-			</div>
-			{#if note}<p role="status">{note}</p>
-			{:else if on === 'ios' && shares}
-				<p>
-					To save, pick <b>
-						Save {files.length > 1 ? `${files.length} ` : ''}{kind === 'video'
-							? 'Video'
-							: 'Image'}{many ? 's' : ''}
-					</b> in the menu that opens.
-				</p>
-			{/if}
+			<h2 id="save-title">Your {many ? `${picked.length} ${what} are` : `${what} is`} ready</h2>
+			<button type="button" class="go" onclick={save}>Save to Photos</button>
+			<p>
+				Then pick <b>
+					Save {many ? `${picked.length} ` : ''}{kind === 'video' ? 'Video' : 'Image'}{many
+						? 's'
+						: ''}
+				</b> in the menu.
+			</p>
 			{#if error}<p role="alert">{error}</p>{/if}
 			<button type="button" class="quiet" onclick={() => onclose()}>Close</button>
 		{/if}
@@ -312,43 +269,6 @@
 	.kinds b {
 		font-size: 18px;
 	}
-	.preview {
-		position: relative;
-		isolation: isolate;
-		align-self: center;
-		height: min(42vh, 380px);
-		aspect-ratio: 9 / 16;
-	}
-	.preview img,
-	.preview video {
-		position: relative;
-		width: 100%;
-		height: 100%;
-		border-radius: 14px;
-		background: #000;
-		box-shadow: 0 12px 28px rgb(80 30 0 / 0.3);
-	}
-	/* Two more cards peeking out behind, when there are many. */
-	.stack::before,
-	.stack::after {
-		content: '';
-		position: absolute;
-		z-index: -1;
-		inset: 0;
-		border-radius: 14px;
-		background: var(--color-sun);
-		rotate: 7deg;
-	}
-	.stack::before {
-		background: var(--color-coral);
-		rotate: -7deg;
-	}
-	.ends {
-		display: grid;
-		grid-auto-flow: column;
-		grid-auto-columns: 1fr;
-		gap: 10px;
-	}
 	.kinds span,
 	p {
 		font-size: 14px;
@@ -382,11 +302,6 @@
 	.go {
 		background: var(--color-ink);
 		color: var(--color-paper);
-	}
-	.light {
-		background: #fff;
-		color: var(--color-ink);
-		box-shadow: inset 0 0 0 2px var(--color-ink);
 	}
 	.quiet:hover {
 		background: rgb(34 26 16 / 0.08);

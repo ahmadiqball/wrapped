@@ -33,13 +33,13 @@ Each page says so next to the upload.
 3. Wait for **Your export from …** to appear under the button, then download
    `goodreads_library_export.csv`.
 4. Open `/goodreads` on this site, choose that file, pick the year, and tap a card.
-5. In the viewer: tap to move on, hold to pause, swipe down to close. **Save or share** gives you the
-   card, and **Save all** every card as a separate file.
-   Both ask first: a still image (PNG) or a 15-second moving video (MP4, silent). Videos are made in
-   the browser, so they take about half a minute to two minutes each, and the Stories wait meanwhile.
-   Browsers that can't encode video only offer images. Once made, save to
-   the gallery or share (on an iPhone, saving goes through **Save Image** in the share menu, since
-   web pages can't write to Photos). Tap **Hide** on a card in the deck view to leave it out of the Stories and Save all.
+5. In the viewer: tap to move on, hold to pause, swipe down to close. **Save** gives you the
+   card, and **Save all** every card as a separate file. Both ask first: a still image (PNG) or a
+   15-second moving video (MP4, silent). Videos are made in the browser, so they take about half a
+   minute to two minutes each, and the Stories wait meanwhile. Browsers that can't encode video only
+   offer images. The file downloads by itself once made. On Android the share menu then opens too; after a long
+   wait, such as a video, tap **Share** in the note that appears. On an iPhone the share menu opens instead: pick **Save Image** there, since web pages
+   can't write to Photos. Tap **Hide** on a card in the deck view to leave it out of the Stories and Save all.
 
 No export handy? `/goodreads?sample` loads a sample library.
 

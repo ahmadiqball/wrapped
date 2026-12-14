@@ -11,7 +11,7 @@
 	import { devTools } from './dev.svelte';
 	import { createPngCache } from './export';
 	import { canRecordVideo, createVideoCache } from './video';
-	import { canShareFiles } from './share';
+	import { canShareFiles, device, shareFiles, type CardFile } from './share';
 	import * as music from './music';
 	import type { Deck } from './types';
 
@@ -33,7 +33,6 @@
 	const videos = $derived(createVideoCache(deck));
 	let canVideo = $state<boolean | null>(null);
 	$effect(() => {
-		shareable = canShareFiles('image/png');
 		void canRecordVideo().then((ok) => (canVideo = ok));
 	});
 
@@ -43,8 +42,9 @@
 	let held = $state(false);
 	/** The save dialog is open, for one card or all. The Stories stand still behind it. */
 	let saving = $state<'one' | 'all' | null>(null);
-	const still = $derived(held || saving !== null);
-	let shareable = $state(false);
+	/** The share menu is open on top of the Stories. */
+	let sharing = $state(false);
+	const still = $derived(held || saving !== null || sharing);
 
 	let viewportW = $state(0);
 	let viewportH = $state(0);
@@ -142,14 +142,43 @@
 		e.preventDefault();
 	}
 
+	/** Files just downloaded: a short note says so, with a way to share them too. */
+	let saved = $state.raw<CardFile[]>([]);
+	const savedType = $derived(saved[0]?.blob.type === 'video/mp4' ? 'video/mp4' : 'image/png');
+	$effect(() => {
+		if (!saved.length || sharing) return;
+		const timer = setTimeout(() => (saved = []), 12_000);
+		return () => clearTimeout(timer);
+	});
+
 	function openSave(what: 'one' | 'all') {
+		saved = [];
 		saving = what;
 		music.pause();
 	}
 
-	function closeSave() {
+	function closeSave(files: CardFile[] = []) {
 		saving = null;
+		saved = files;
 		music.resume();
+		// On Android the share menu follows the download. The browser only allows that shortly
+		// after a tap, so after a long wait (a video) the note's Share button is the way in.
+		if (files.length && device() === 'android' && canShareFiles(savedType)) void shareSaved();
+	}
+
+	async function shareSaved() {
+		if (sharing) return;
+		sharing = true;
+		music.pause();
+		try {
+			if ((await shareFiles(saved)) === 'shared') saved = [];
+		} catch (err) {
+			// The files are already saved, so a failed share loses nothing.
+			console.error('[share]', err);
+		} finally {
+			sharing = false;
+			music.resume();
+		}
 	}
 </script>
 
@@ -165,7 +194,7 @@
 >
 	<div
 		class="stage"
-		class:still={saving !== null}
+		class:still={saving !== null || sharing}
 		inert={saving !== null}
 		style:opacity={1 - Math.min(dragY / 600, 0.5)}
 	>
@@ -267,10 +296,21 @@
 			</button>
 		{/if}
 		<button type="button" class="ghost" onclick={() => openSave('all')}> Save all </button>
-		<button type="button" class="primary" onclick={() => openSave('one')}>
-			{shareable ? 'Save or share' : 'Save'}
-		</button>
+		<button type="button" class="primary" onclick={() => openSave('one')}> Save </button>
 	</div>
+
+	{#if saved.length}
+		<div class="saved" role="status" style:bottom="calc({ACTIONS_H}px + 12px)">
+			<span>
+				{saved.length > 1 ? `${saved.length} cards saved` : 'Saved'} to your {device() === 'android'
+					? 'gallery'
+					: 'downloads'}
+			</span>
+			{#if canShareFiles(savedType)}
+				<button type="button" onclick={shareSaved}>Share</button>
+			{/if}
+		</div>
+	{/if}
 
 	{#if saving}
 		<SaveDialog
@@ -377,6 +417,30 @@
 		border-radius: 999px;
 		color: #fff;
 		filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.6));
+	}
+
+	.saved {
+		position: absolute;
+		z-index: 1;
+		display: flex;
+		align-items: center;
+		gap: 14px;
+		min-height: 48px;
+		padding: 4px 20px;
+		border-radius: 999px;
+		background: var(--color-paper);
+		color: var(--color-ink);
+		font: 600 15px/1.2 var(--font-ui);
+		white-space: nowrap;
+		box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
+	}
+	.saved button {
+		min-height: 40px;
+		margin-right: -8px;
+		padding: 0 8px;
+		font-weight: 700;
+		text-decoration: underline;
+		text-underline-offset: 3px;
 	}
 
 	.actions {
