@@ -101,6 +101,7 @@
 		align-items: baseline;
 		padding-bottom: 22px;
 		border-bottom: 4px double #8c2f1f;
+		white-space: nowrap;
 		background: #f6efe1;
 	}
 	.title {
