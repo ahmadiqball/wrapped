@@ -18,6 +18,7 @@
 	import type { Deck } from '#lib/core/types.ts';
 	import { strToU8, zipSync } from 'fflate';
 	import strava, { readYears, type Activity, type StravaStats } from '#lib/sources/strava/index.ts';
+	import { parseActivities } from '#lib/sources/strava/parse.ts';
 
 	// The sample export, zipped up in the browser so it takes the same path as a real one.
 	const sampleFiles = import.meta.glob<string>(
@@ -144,22 +145,26 @@
 	async function loadSample(play = true) {
 		const read = async (name: string) =>
 			(await Object.entries(sampleFiles).find(([path]) => path.endsWith(name))?.[1]()) ?? '';
+		const csv = await read('activities.csv');
 		const files: Record<string, Uint8Array> = {
-			'activities.csv': strToU8(
-				readsHere(await read('activities.csv')).replaceAll('.gpx.gz', '.gpx')
-			)
+			'activities.csv': strToU8(readsHere(csv).replaceAll('.gpx.gz', '.gpx'))
 		};
+		const climbs = new Map(parseActivities(csv).map((a) => [a.id, a.climb]));
 		// One line per route: id, then latitude,longitude pairs.
 		for (const row of (await read('routes.txt')).split('\n').filter(Boolean)) {
 			const [id, ...corners] = row.split(' ');
 			const at = corners.map((p) => p.split(',').map(Number));
 			// Only corners are stored; a real recording has points all along the way.
+			// Made-up hills that add up to about the climb in the list.
+			const climb = climbs.get(id) ?? 0;
+			const height = (part: number) =>
+				60 + climb * (0.3 * (1 - Math.cos(part * 6.28)) + 0.1 * Math.sin(part * 23) ** 2);
 			const track = at.flatMap(([lat, lon], i) => {
 				const [toLat, toLon] = at[i + 1] ?? [lat, lon];
 				const steps = Math.ceil((Math.hypot(toLat - lat, toLon - lon) * 111_195) / 100) || 1;
 				return Array.from({ length: steps }, (_, k) => {
 					const part = k / steps;
-					return `<trkpt lat="${lat + (toLat - lat) * part}" lon="${lon + (toLon - lon) * part}"></trkpt>`;
+					return `<trkpt lat="${lat + (toLat - lat) * part}" lon="${lon + (toLon - lon) * part}"><ele>${height((i + part) / at.length)}</ele></trkpt>`;
 				});
 			});
 			files[`activities/${id}.gpx`] = strToU8(
@@ -198,7 +203,10 @@
 	// Keep what's loaded on this device for a week (localStorage), so a reload doesn't send you
 	// back to the upload. Maps go in a second entry; if they don't fit, they're drawn again.
 	const SAVED = 'strava';
+	/** Goes up when reading an export starts to keep more. */
+	const VERSION = 2;
 	interface Saved {
+		version: number;
 		records: Activity[];
 		isSample: boolean;
 		picked: number | null;
@@ -207,7 +215,8 @@
 
 	onMount(() => {
 		const saved = restore<Saved>(SAVED);
-		if (saved?.records.length) {
+		// An older wrap lacks what newer cards show, and only the file has it.
+		if (saved?.records.length && saved.version === VERSION) {
 			records = saved.records;
 			isSample = saved.isSample;
 			picked = saved.picked;
@@ -219,7 +228,8 @@
 	});
 
 	$effect(() => {
-		if (restored && records) persist(SAVED, { records, isSample, picked } satisfies Saved);
+		if (restored && records)
+			persist(SAVED, { version: VERSION, records, isSample, picked } satisfies Saved);
 	});
 
 	function saveArt() {

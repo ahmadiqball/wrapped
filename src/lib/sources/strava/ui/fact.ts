@@ -2,4 +2,6 @@
 export interface Fact {
 	label: string;
 	value: string;
+	/** Starts a new row of numbers. */
+	first?: boolean;
 }

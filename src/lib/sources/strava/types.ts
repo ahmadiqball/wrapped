@@ -1,4 +1,5 @@
-import type { Route } from './routes';
+import type { Best, Efforts } from './best';
+import type { Profile, Route } from './routes';
 
 export type Sport = 'run' | 'ride' | 'swim' | 'walk' | 'hike' | 'gym' | 'other';
 
@@ -15,12 +16,20 @@ export interface Activity {
 	distance: number;
 	/** Seconds moving (elapsed time when there's no moving time). */
 	moving: number;
+	/** Seconds from start to finish, stops included: what a race result says. */
+	elapsed?: number;
+	/** Marked as a race on Strava (or named one). Missing in wraps saved before this was read. */
+	race?: boolean;
+	/** Quickest times inside this run, from its recording. */
+	efforts?: Efforts;
 	/** Metres climbed. */
 	climb: number;
 	/** Path of the recorded file inside the export, for its route; null for manual entries. */
 	file: string | null;
 	/** The recorded route; null without GPS. */
 	route: Route | null;
+	/** The route with its climbs, only for the runs that can be on the race cards. */
+	profile?: Profile;
 }
 
 export interface SportTotal {
@@ -77,6 +86,8 @@ export interface StravaStats {
 	/** Most climbing in one activity. */
 	highest: Activity | null;
 	last: LastYear | null;
+	/** This year's best times over the classic distances, shortest first. */
+	bests: Best[];
 	/** Most visited first; empty until the map service has named them. */
 	places: Place[];
 	maps: Partial<Record<MapId, string>>;

@@ -67,7 +67,7 @@
 								((widths[i] ?? 0) * 1.2) / (heights[i] || 1)
 							)})"
 						>
-							<Sticker {stats} />
+							<Sticker {stats} pick={s.pick} />
 						</div>
 					</div>
 					<button type="button" class="btn-ghost" disabled={busy !== null} onclick={() => save(s)}>

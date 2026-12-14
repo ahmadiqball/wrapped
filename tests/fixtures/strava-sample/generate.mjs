@@ -28,8 +28,11 @@ const HEAD = [
 	'Distance',
 	'Max Speed',
 	'Average Speed',
-	'Elevation Gain'
+	'Elevation Gain',
+	'Tag'
 ];
+/** Marked as races, the way Strava's own "Tag" column does it. */
+const RACES = ['First marathon!!', 'Quick 10', 'Collserola 17K'];
 const rows = [];
 let id = 9000001;
 function add(y, m, d, h, min, name, type, km, secs, climb, manual = false) {
@@ -61,7 +64,8 @@ function add(y, m, d, h, min, name, type, km, secs, climb, manual = false) {
 			(km * 1000).toFixed(1),
 			'',
 			km ? ((km * 1000) / secs).toFixed(3) : '',
-			climb ? climb.toFixed(1) : ''
+			climb ? climb.toFixed(1) : '',
+			RACES.includes(name) ? 'running|race' : ''
 		]
 	]);
 }
@@ -143,7 +147,18 @@ for (const [m, d, km, up] of [
 	[8, 5, 17, 720],
 	[10, 14, 10, 340]
 ])
-	add(2026, m, d, 7, between(0, 50), 'Collserola trails', 'Trail Run', km, pace(km, 450), up);
+	add(
+		2026,
+		m,
+		d,
+		7,
+		between(0, 50),
+		m === 8 ? 'Collserola 17K' : 'Collserola trails',
+		'Trail Run',
+		km,
+		pace(km, 450),
+		up
+	);
 for (const [m, d] of [
 	[1, 11],
 	[2, 25],

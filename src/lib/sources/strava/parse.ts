@@ -12,7 +12,9 @@
  */
 import Papa from 'papaparse';
 import { unzipSync, strFromU8 } from 'fflate';
-import { readTrack, toRoutes, type LatLon } from './routes';
+import { effortsOf } from './best';
+import { profileOf, readTrack, toRoutes, type LatLon } from './routes';
+import { topRuns } from './facts';
 import type { Activity, Sport } from './types';
 
 export class NotAStravaExport extends Error {
@@ -67,7 +69,9 @@ export function parseActivities(text: string): Activity[] {
 		moving: last('moving time'),
 		elapsed: last('elapsed time'),
 		distance: last('distance'),
-		climb: last('elevation gain')
+		climb: last('elevation gain'),
+		race: first('competition'),
+		tag: first('tag')
 	};
 	if (at.date < 0 || at.type < 0) throw new NotAStravaExport();
 	const onlyShown = first('distance') === at.distance;
@@ -87,6 +91,10 @@ export function parseActivities(text: string): Activity[] {
 			start,
 			distance: sport === 'gym' ? 0 : num(r[at.distance]) * toMetres,
 			moving: num(r[at.moving]) || num(r[at.elapsed]),
+			elapsed: num(r[at.elapsed]),
+			race:
+				/\brace\b/i.test(`${r[at.tag] ?? ''} ${r[at.name] ?? ''}`) ||
+				/^(true|1(\.0)?)$/i.test(r[at.race] ?? ''),
 			climb: num(r[at.climb]),
 			file: r[at.file]?.trim() || null,
 			route: null
@@ -119,7 +127,11 @@ export async function parse(file: File): Promise<Activity[]> {
 	let pause = performance.now() + 50;
 	for (const a of activities) {
 		const recording = a.file && found[root + a.file];
-		if (recording) tracks.set(a.id, readTrack(a.file!, recording));
+		if (recording) {
+			const track = readTrack(a.file!, recording);
+			tracks.set(a.id, track);
+			if (a.sport === 'run') a.efforts = effortsOf(track, a.distance);
+		}
 		// Years of recordings take a while: let the page breathe.
 		if (performance.now() > pause) {
 			await new Promise((done) => setTimeout(done));
@@ -127,5 +139,9 @@ export async function parse(file: File): Promise<Activity[]> {
 		}
 	}
 	const routes = toRoutes(tracks);
-	return activities.map((a) => ({ ...a, route: routes.get(a.id) ?? null }));
+	const all = activities.map((a) => ({ ...a, route: routes.get(a.id) ?? null }));
+	for (const year of new Set(all.map((a) => a.start.slice(0, 4))))
+		for (const a of topRuns(all.filter((b) => b.start.startsWith(year))).list)
+			a.profile = profileOf(a.id, tracks.get(a.id)!) ?? undefined;
+	return all;
 }

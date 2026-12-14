@@ -34,6 +34,7 @@
 				<div
 					data-enter
 					style="--enter-i: {2 + (i % 4)}"
+					style:grid-column-start={f.first ? 1 : null}
 					class:wide={f.value.length > 12 && facts.length < 4}
 				>
 					<dt>

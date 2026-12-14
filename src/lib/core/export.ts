@@ -118,7 +118,7 @@ export async function renderStickerPng<Stats>(
 	});
 	document.body.append(host);
 
-	const instance = mount(sticker.component, { target: host, props: { stats } });
+	const instance = mount(sticker.component, { target: host, props: { stats, pick: sticker.pick } });
 	try {
 		await tick();
 		const node = host.firstElementChild;

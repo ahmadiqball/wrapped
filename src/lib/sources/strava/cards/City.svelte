@@ -1,4 +1,4 @@
-<!-- The place with the most routes, on its real streets in 3D. Busier streets glow brighter. -->
+<!-- The place with the most routes, on its real streets in 3D. Busier streets are brighter. -->
 <script lang="ts">
 	import type { CardProps } from '#lib/core/types.ts';
 	import type { StravaStats } from '../types';

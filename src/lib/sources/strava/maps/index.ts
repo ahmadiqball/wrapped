@@ -1,7 +1,7 @@
 /**
  * Adds real maps to the stats: first the towns, then one picture per map card. Everything here
  * is optional. Whatever fails (no connection, no WebGL) is skipped and its card draws the
- * route as a plain glowing line instead.
+ * route as a plain line instead.
  */
 import { most, quickRun, recordsOf, isHilly, threePeaks } from '../facts';
 import { toLngLat } from '../routes';

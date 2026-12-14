@@ -5,14 +5,14 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { LngLatBounds, Map as GlMap, type PaddingOptions } from 'maplibre-gl';
 import { CARD_H, CARD_W } from '#lib/core/canvas.ts';
-import { heat, lines, styleFor, type Line, type Look } from './style';
+import { ink, lines, styleFor, type Line, type Look } from './style';
 
 export interface Shot {
 	look: Look;
 	routes: Line[];
 	/** Drawn thin and white behind the others. */
 	others?: Line[];
-	/** One route burns strong; many glow where they overlap. */
+	/** One route is drawn bold; many are finer and add up where they overlap. */
 	strong?: boolean | 'thin';
 	/** How much taller than real the mountains are. */
 	lift?: number;
@@ -97,11 +97,10 @@ export function createCamera() {
 		set('routes', shot.routes);
 		set('others', shot.others ?? []);
 
-		const strength = shot.strong === 'thin' ? heat.small : shot.strong ? heat.one : heat.many;
-		for (const [i, id] of ['heat-far', 'heat-mid', 'heat-core'].entries()) {
-			const [w, blur, opacity] = strength[i];
+		const strength = shot.strong === 'thin' ? ink.small : shot.strong ? ink.one : ink.many;
+		for (const [i, id] of ['route-edge', 'route-line'].entries()) {
+			const [w, opacity] = strength[i];
 			map.setPaintProperty(id, 'line-width', w);
-			map.setPaintProperty(id, 'line-blur', blur);
 			map.setPaintProperty(id, 'line-opacity', opacity);
 		}
 		map.setLayoutProperty('names', 'visibility', shot.names ? 'visible' : 'none');

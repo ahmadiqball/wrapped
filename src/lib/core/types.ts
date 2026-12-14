@@ -21,7 +21,9 @@ export interface StickerDef<Stats> {
 	id: string;
 	/** Said under it on the page, e.g. "Longest run". */
 	name: string;
-	component: Component<{ stats: Stats }>;
+	component: Component<{ stats: Stats; pick?: number }>;
+	/** For a sticker made several times: which one this is, from 0. */
+	pick?: number;
 	skip?(stats: Stats): boolean;
 }
 

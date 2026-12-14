@@ -16,6 +16,14 @@
 	color-scheme: light;
 }
 
+/*
+ * Set on the body alone, browsers hand this to the window, and phones then still widen the page
+ * for whatever sticks out. With both, the body itself does the cutting.
+ */
+html {
+	overflow-x: clip;
+}
+
 body {
 	background: var(--color-paper);
 	color: var(--color-ink);

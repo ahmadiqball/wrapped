@@ -1,7 +1,7 @@
 <!--
 	What's behind the words: a photo or map picture filling the card, darkened where text goes.
 	Without a map picture (no connection, or maps turned off) the routes are drawn as plain
-	glowing lines instead.
+	lines instead.
 -->
 <script lang="ts">
 	import { CARD_H, CARD_W } from '#lib/core/canvas.ts';
@@ -36,7 +36,7 @@
 		<svg class="drift" width={CARD_W} height={CARD_H} viewBox="0 0 {CARD_W} {CARD_H}">
 			<g opacity={faint}>
 				{#each lines as d, i (i)}
-					<path {d} class="wide" /><path {d} class="mid" /><path {d} class="core" />
+					<path {d} />
 				{/each}
 			</g>
 		</svg>
@@ -62,19 +62,8 @@
 	path {
 		fill: none;
 		stroke: var(--st-orange);
+		stroke-width: 7px;
 		stroke-linecap: round;
 		stroke-linejoin: round;
-	}
-	.wide {
-		stroke-width: 24px;
-		opacity: 0.14;
-	}
-	.mid {
-		stroke-width: 10px;
-		opacity: 0.45;
-	}
-	.core {
-		stroke: #ffd2b5;
-		stroke-width: 4px;
 	}
 </style>

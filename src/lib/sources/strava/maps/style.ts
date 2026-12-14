@@ -37,11 +37,10 @@ const road = (
 	paint: { 'line-color': color, 'line-width': width(a, b) }
 });
 
-const glow = (
+const route = (
 	id: string,
 	color: string,
 	w: number,
-	blur: number,
 	opacity: number,
 	source = 'routes'
 ): LayerSpecification => ({
@@ -49,25 +48,25 @@ const glow = (
 	type: 'line',
 	source,
 	layout: round,
-	paint: { 'line-color': color, 'line-width': w, 'line-blur': blur, 'line-opacity': opacity }
+	paint: { 'line-color': color, 'line-width': w, 'line-opacity': opacity }
 });
 
-/** Many routes: each faint, so streets you return to burn brighter. One: strong, or less so on a small map. */
-export const heat = {
+/**
+ * Routes are clean solid lines, no glow: [width, opacity] of a dark edge that lifts them off the
+ * map, then of the line. Many routes are a little see-through, so busy streets come out brighter.
+ */
+export const ink = {
 	many: [
-		[34, 30, 0.2],
-		[11, 4, 0.42],
-		[4, 0.6, 0.5]
+		[8, 0.25],
+		[4.5, 0.72]
 	],
 	one: [
-		[60, 50, 0.5],
-		[20, 5, 0.9],
-		[8, 1, 1]
+		[15, 0.5],
+		[9, 1]
 	],
 	small: [
-		[30, 24, 0.45],
-		[11, 3, 0.9],
-		[5, 0.8, 1]
+		[10, 0.5],
+		[6, 1]
 	]
 } as const;
 
@@ -158,12 +157,11 @@ export function styleFor(look: Look): StyleSpecification {
 			}
 		});
 	}
-	const [far, mid, core] = heat.many;
+	const [edge, line] = ink.many;
 	layers.push(
-		glow('faint', '#ffffff', 4, 1, 0.45, 'others'),
-		glow('heat-far', '#fc4c02', ...far),
-		glow('heat-mid', '#fc4c02', ...mid),
-		glow('heat-core', '#ffd2b5', ...core)
+		route('faint', '#ffffff', 4, 0.45, 'others'),
+		route('route-edge', '#0b0b0d', ...edge),
+		route('route-line', '#ff5a14', ...line)
 	);
 	layers.push({
 		id: 'names',

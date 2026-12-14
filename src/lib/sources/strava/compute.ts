@@ -1,4 +1,5 @@
 /** Activities → one year's stats. Pure, and works on the parsed export alone. */
+import { bestsOf } from './best';
 import type { Activity, LastYear, Sport, SportTotal, StravaStats } from './types';
 
 const DAY = 86_400_000;
@@ -97,6 +98,7 @@ export function compute(all: Activity[], year: number): StravaStats {
 		longest: most(list, (a) => a.distance),
 		highest: most(list, (a) => a.climb),
 		last: lastYear(all, year - 1),
+		bests: bestsOf(list),
 		places: [],
 		maps: {}
 	};

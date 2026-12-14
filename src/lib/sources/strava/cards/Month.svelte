@@ -2,6 +2,7 @@
 <script lang="ts">
 	import type { CardProps } from '#lib/core/types.ts';
 	import type { StravaStats } from '../types';
+	import MonthBars from '../ui/MonthBars.svelte';
 	import Facts from '../ui/Facts.svelte';
 	import Scene from '../ui/Scene.svelte';
 	import { distanceOf } from '../facts';
@@ -30,15 +31,7 @@
 		[0.95, 100]
 	]}
 />
-<div class="bars">
-	{#each stats.months as v, i (i)}
-		<div data-enter style="--enter-i: {i / 3}">
-			{#if i === m}<b>{hours(v)}</b>{/if}
-			<i class:peak={i === m} style:height="{Math.max(6, (v / top) * (routed ? 210 : 640))}px"></i>
-			<span class:on={i === m}>{MONTHS[i][0]}</span>
-		</div>
-	{/each}
-</div>
+<div class="at"><MonthBars {stats} tall={routed ? 210 : 640} /></div>
 <Facts
 	title={MONTHS[m]}
 	line="Your biggest month{routed ? ', with its routes in orange' : ''}"
@@ -52,40 +45,10 @@
 />
 
 <style>
-	.bars {
+	.at {
 		position: absolute;
 		left: 0;
 		right: 0;
 		bottom: calc(1480px - 1190px);
-		display: grid;
-		grid-template-columns: repeat(12, 1fr);
-		align-items: end;
-	}
-	.bars div {
-		display: grid;
-		justify-items: center;
-		gap: 12px;
-	}
-	i {
-		width: 52px;
-		border-radius: 6px 6px 0 0;
-		background: rgb(255 255 255 / 0.68);
-	}
-	.peak {
-		background: var(--st-orange);
-	}
-	b {
-		font-size: 28px;
-		font-weight: 600;
-		white-space: nowrap;
-	}
-	span {
-		font-size: 24px;
-		line-height: 1;
-		color: var(--card-muted);
-	}
-	.on {
-		font-weight: 700;
-		color: #fff;
 	}
 </style>

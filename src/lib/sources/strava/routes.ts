@@ -7,7 +7,8 @@
  */
 import { gunzipSync, strFromU8 } from 'fflate';
 
-export type LatLon = [lat: number, lon: number];
+/** `seconds` is clock time and `height` metres above sea level, when the recording has them. */
+export type LatLon = [lat: number, lon: number, seconds?: number, height?: number];
 
 export interface Route {
 	/** Metres from the route's own middle: x east, y south (screen directions). */
@@ -26,25 +27,45 @@ function offset(from: LatLon, to: LatLon): [number, number] {
 		(from[0] - to[0]) * RAD * EARTH
 	];
 }
-const apart = (a: LatLon, b: LatLon) => Math.hypot(...offset(a, b));
+export const apart = (a: LatLon, b: LatLon) => Math.hypot(...offset(a, b));
 
 const valid = ([lat, lon]: LatLon) =>
 	Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && !(lat === 0 && lon === 0);
 
+function fix(lat: number, lon: number, seconds: number, height = NaN): LatLon {
+	const time = seconds > 0 ? seconds : undefined;
+	if (height > -500 && height < 9000) return [lat, lon, time, height];
+	return time ? [lat, lon, time] : [lat, lon];
+}
+
+/** The first `<time>` (GPX) or `<Time>` (TCX) in a piece of XML, in seconds; NaN without one. */
+const timeIn = (xml: string) => Date.parse(/<time>([^<]+)/i.exec(xml)?.[1] ?? '') / 1000;
+
+/** The first `<ele>` (GPX) or `<AltitudeMeters>` (TCX) in a piece of XML; NaN without one. */
+const heightIn = (xml: string) => {
+	const m = /<(?:ele|AltitudeMeters)>([^<]+)/.exec(xml);
+	return m ? Number(m[1]) : NaN;
+};
+
 function readGpx(text: string): LatLon[] {
 	const out: LatLon[] = [];
-	for (const [tag] of text.matchAll(/<trkpt\b[^>]*>/g)) {
+	const tags = [...text.matchAll(/<trkpt\b[^>]*>/g)];
+	for (const [i, { 0: tag, index }] of tags.entries()) {
 		const lat = /\blat="([^"]+)"/.exec(tag);
 		const lon = /\blon="([^"]+)"/.exec(tag);
-		if (lat && lon) out.push([Number(lat[1]), Number(lon[1])]);
+		const inside = text.slice(index + tag.length, tags[i + 1]?.index);
+		if (lat && lon) out.push(fix(Number(lat[1]), Number(lon[1]), timeIn(inside), heightIn(inside)));
 	}
 	return out;
 }
 
 function readTcx(text: string): LatLon[] {
+	// Each point starts with its time, if it has one.
 	const pair =
-		/<LatitudeDegrees>([^<]+)<\/LatitudeDegrees>\s*<LongitudeDegrees>([^<]+)<\/LongitudeDegrees>/g;
-	return [...text.matchAll(pair)].map((m) => [Number(m[1]), Number(m[2])]);
+		/(?:<Time>([^<]+)<\/Time>\s*)?<Position>\s*<LatitudeDegrees>([^<]+)<\/LatitudeDegrees>\s*<LongitudeDegrees>([^<]+)<\/LongitudeDegrees>(?:\s*<\/Position>\s*<AltitudeMeters>([^<]+))?/g;
+	return [...text.matchAll(pair)].map((m) =>
+		fix(Number(m[2]), Number(m[3]), Date.parse(m[1] ?? '') / 1000, Number(m[4] ?? NaN))
+	);
 }
 
 /** FIT is binary: definition messages describe the layout of the data messages that follow. */
@@ -59,7 +80,12 @@ function readFit(bytes: Uint8Array): LatLon[] {
 		size: number;
 		lat: number;
 		lon: number;
+		time: number;
+		height: number;
+		/** The finer 4-byte height, which newer watches write instead of the 2-byte one. */
+		fine: boolean;
 	}
+	let clock = 0;
 	const layouts = new Map<number, Layout>();
 	const out: LatLon[] = [];
 	let at = bytes[0];
@@ -77,13 +103,22 @@ function readFit(bytes: Uint8Array): LatLon[] {
 				little,
 				size: 0,
 				lat: -1,
-				lon: -1
+				lon: -1,
+				time: -1,
+				height: -1,
+				fine: false
 			};
 			const fields = bytes[at + 4];
 			at += 5;
 			for (let i = 0; i < fields; i++, at += 3) {
 				if (bytes[at] === 0 && bytes[at + 1] === 4) layout.lat = layout.size;
 				if (bytes[at] === 1 && bytes[at + 1] === 4) layout.lon = layout.size;
+				if (bytes[at] === 253 && bytes[at + 1] === 4) layout.time = layout.size;
+				const fine = bytes[at] === 78 && bytes[at + 1] === 4;
+				if (fine || (bytes[at] === 2 && bytes[at + 1] === 2 && !layout.fine)) {
+					layout.height = layout.size;
+					layout.fine = fine;
+				}
 				layout.size += bytes[at + 1];
 			}
 			if (header & 0x20) {
@@ -96,10 +131,24 @@ function readFit(bytes: Uint8Array): LatLon[] {
 
 		const layout = layouts.get(local);
 		if (!layout) break; // Damaged: nothing after this can be read.
-		if (layout.record && layout.lat >= 0 && layout.lon >= 0 && at + layout.size <= end) {
+		if (at + layout.size > end) break;
+		if (layout.time >= 0) clock = view.getUint32(at + layout.time, layout.little);
+		// A compressed header carries only the last 5 bits of the time, counting on from before.
+		else if (compressed) clock += ((header & 31) - (clock & 31) + 32) % 32;
+		if (layout.record && layout.lat >= 0 && layout.lon >= 0) {
 			const lat = view.getInt32(at + layout.lat, layout.little);
 			const lon = view.getInt32(at + layout.lon, layout.little);
-			if (lat !== INVALID && lon !== INVALID) out.push([lat * DEGREES, lon * DEGREES]);
+			// Stored as fifths of a metre above -500 m; an empty one comes out far too high.
+			const height =
+				layout.height < 0
+					? NaN
+					: (layout.fine
+							? view.getUint32(at + layout.height, layout.little)
+							: view.getUint16(at + layout.height, layout.little)) /
+							5 -
+						500;
+			if (lat !== INVALID && lon !== INVALID)
+				out.push(fix(lat * DEGREES, lon * DEGREES, clock, height));
 		}
 		at += layout.size;
 	}
@@ -185,6 +234,38 @@ export function dropJumps(track: LatLon[], leap = 500): LatLon[] {
 const middleOf = (xs: number[]) =>
 	(xs.reduce((a, b) => Math.min(a, b)) + xs.reduce((a, b) => Math.max(a, b))) / 2;
 
+/** 200 to 400 m, different per activity, so many cuts don't draw a circle around home. */
+const cutOf = (id: string) =>
+	200 + ([...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 9973, 7) % 200);
+
+/** A route with its climbs: points evenly spaced along the way, in metres like `Route`'s. */
+export type Profile = [x: number, y: number, height: number][];
+
+/** Null without heights, or when nothing is left once both ends are hidden. */
+export function profileOf(id: string, raw: LatLon[], count = 240): Profile | null {
+	const track = hideEnds(dropJumps(raw), cutOf(id)).filter((p) => p[3] !== undefined);
+	if (track.length < 30) return null;
+	const middle: LatLon = [middleOf(track.map((p) => p[0])), middleOf(track.map((p) => p[1]))];
+	const along = [0];
+	for (let i = 1; i < track.length; i++) along.push(along[i - 1] + apart(track[i - 1], track[i]));
+	const total = along[along.length - 1];
+	if (!total) return null;
+	// Watches wobble by a few metres, so each height is the average of the stretch around it.
+	const reach = total / count;
+	const out: Profile = [];
+	for (let i = 0, at = 0, from = 0, to = 0; i <= count; i++) {
+		const here = (i / count) * total;
+		while (at < track.length - 1 && along[at] < here) at++;
+		while (along[from] < here - reach) from++;
+		while (to < track.length && along[to] <= here + reach) to++;
+		const near = to > from ? track.slice(from, to) : [track[at]];
+		const height = near.reduce((sum, p) => sum + p[3]!, 0) / near.length;
+		const [x, y] = offset(middle, track[at]);
+		out.push([Math.round(x), Math.round(y), Math.round(height)]);
+	}
+	return out;
+}
+
 /** Smallest thing worth drawing: below this it's GPS noise around one spot. */
 const SMALLEST = 25;
 
@@ -194,9 +275,7 @@ export function toRoutes(tracks: Map<string, LatLon[]>): Map<string, Route> {
 	for (const [id, raw] of tracks) {
 		const track = dropJumps(raw);
 		if (track.length < 10) continue;
-		// 200 to 400 m, different per activity, so many cuts don't draw a circle around home.
-		const hash = [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 9973, 7);
-		const cut = hideEnds(track, 200 + (hash % 200));
+		const cut = hideEnds(track, cutOf(id));
 		const placed = cut.length >= 10;
 		const shown = placed ? cut : track;
 

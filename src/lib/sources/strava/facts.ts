@@ -29,6 +29,15 @@ export function most(list: Activity[], of: (a: Activity) => number): Activity | 
 export const runsOf = (s: StravaStats) =>
 	s.activities.filter((a) => a.sport === 'run' && a.distance > 0);
 
+/** The year's three longest races that have a route; without any, its three longest runs. */
+export function topRuns(activities: Activity[]): { list: Activity[]; races: number } {
+	const runs = activities
+		.filter((a) => a.sport === 'run' && a.route)
+		.sort((a, b) => b.distance - a.distance);
+	const races = runs.filter((a) => a.race);
+	return { list: (races.length ? races : runs).slice(0, 3), races: races.length };
+}
+
 export function roadAndTrail(s: StravaStats) {
 	const runs = runsOf(s);
 	const trail = runs.filter(isHilly);
@@ -159,7 +168,7 @@ export function areasOf(s: StravaStats): number {
 			const x = (c[1] - lon) * Math.cos((lat * Math.PI) / 180);
 			return Math.hypot(x, c[0] - lat) * 111.2 < 30;
 		});
-		if (!near) seen.push(c);
+		if (!near) seen.push([c[0], c[1]]);
 	}
 	return seen.length;
 }
