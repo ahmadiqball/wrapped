@@ -307,29 +307,36 @@ export async function renderCardVideo<Stats>(
 
 /**
  * Memoised videos for one deck, made one at a time. `onProgress` follows whichever card is
- * being made for the caller that asked for it.
+ * being made for the caller that asked for it; `signal` stops it, and it can be asked for again.
  */
-export function createVideoCache<Stats>(deck: Deck<Stats>, signal?: AbortSignal) {
+export function createVideoCache<Stats>(deck: Deck<Stats>) {
 	const cache = new Map<string, Promise<Blob>>();
 	const ready = new Map<string, Blob>();
 	let queue: Promise<unknown> = Promise.resolve();
 
 	function get(
 		card: CardDef<Stats>,
-		onProgress?: (done: number, total: number) => void
+		onProgress?: (done: number, total: number) => void,
+		signal?: AbortSignal
 	): Promise<Blob> {
 		let pending = cache.get(card.id);
 		if (!pending) {
 			pending = queue.then(() => renderCardVideo(deck, card, { onProgress, signal }));
 			queue = pending.catch(() => {});
+			cache.set(card.id, pending);
 			pending.then(
 				(blob) => ready.set(card.id, blob),
 				() => cache.delete(card.id)
 			);
-			cache.set(card.id, pending);
+			// Asking again right after a cancel must start over, not join the one being stopped.
+			signal?.addEventListener('abort', () => {
+				if (!ready.has(card.id)) cache.delete(card.id);
+			});
 		}
 		return pending;
 	}
 
 	return { get, peek: (card: CardDef<Stats>) => ready.get(card.id) };
 }
+
+export type VideoCache<Stats> = ReturnType<typeof createVideoCache<Stats>>;

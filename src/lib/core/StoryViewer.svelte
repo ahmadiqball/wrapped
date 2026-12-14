@@ -6,11 +6,12 @@
 	import CardFrame from './CardFrame.svelte';
 	import ScaledCard from './ScaledCard.svelte';
 	import { fitScale } from './canvas';
-	import { cardFileName, visibleCards } from './deck';
+	import SaveDialog from './SaveDialog.svelte';
+	import { visibleCards } from './deck';
 	import { devTools } from './dev.svelte';
 	import { createPngCache } from './export';
 	import { canRecordVideo, createVideoCache } from './video';
-	import { canShareFiles, shareOrDownload, shareOrDownloadAll } from './share';
+	import { canShareFiles } from './share';
 	import * as music from './music';
 	import type { Deck } from './types';
 
@@ -29,24 +30,20 @@
 
 	const cards = $derived(visibleCards(deck.cards, deck.stats));
 	const pngs = $derived(createPngCache(deck));
-	// Cards are saved as moving MP4s where the browser can encode video, else as PNGs.
-	// Closing the viewer stops any video still being made.
-	const stopper = new AbortController();
-	const videos = $derived(createVideoCache(deck, stopper.signal));
-	let video = $state<boolean | null>(null);
+	const videos = $derived(createVideoCache(deck));
+	let canVideo = $state<boolean | null>(null);
 	$effect(() => {
-		void canRecordVideo().then((ok) => {
-			video = ok;
-			shareable = canShareFiles(ok ? 'video/mp4' : 'image/png');
-		});
-		return () => stopper.abort();
+		shareable = canShareFiles('image/png');
+		void canRecordVideo().then((ok) => (canVideo = ok));
 	});
 
 	// The viewer opens on `start`; later changes to the prop are not meant to move it.
 	// svelte-ignore state_referenced_locally
 	let index = $state(start);
 	let held = $state(false);
-	let busy = $state<'share' | 'all' | null>(null);
+	/** The save dialog is open, for one card or all. The Stories stand still behind it. */
+	let saving = $state<'one' | 'all' | null>(null);
+	const still = $derived(held || saving !== null);
 	let status = $state('');
 	let shareable = $state(false);
 
@@ -88,14 +85,6 @@
 		return () => {
 			document.body.style.overflow = overflow;
 		};
-	});
-
-	// Render the PNG for the card on screen ahead of time, so a Share tap can hand it to
-	// navigator.share immediately, while the tap still counts as a user gesture.
-	// (Only for PNGs: a video takes too long to make for every card someone flicks past.)
-	$effect(() => {
-		if (video !== false) return;
-		pngs.get(card).catch((err: unknown) => console.error('[export]', err));
 	});
 
 	function go(to: number) {
@@ -146,6 +135,7 @@
 	}
 
 	function onkeydown(e: KeyboardEvent) {
+		if (saving) return;
 		if (e.key === 'Escape') onclose();
 		else if (e.key === 'ArrowRight' || e.key === ' ') next();
 		else if (e.key === 'ArrowLeft') prev();
@@ -154,67 +144,16 @@
 		e.preventDefault();
 	}
 
-	const percent = (done: number, total: number) => Math.round((done / total) * 100);
-
-	async function share() {
-		busy = 'share';
+	function openSave(what: 'one' | 'all') {
 		status = '';
-		try {
-			const moving = video === true;
-			const blob = moving
-				? (videos.peek(card) ??
-					(await videos.get(card, (d, t) => (status = `Making the video… ${percent(d, t)}%`))))
-				: (pngs.peek(card) ?? (await pngs.get(card)));
-			const result = await shareOrDownload(
-				blob,
-				cardFileName(deck.slug, deck.year, index, card.id, moving ? 'mp4' : 'png')
-			);
-			status = '';
-			if (result === 'needs-tap') status = `${moving ? 'Video' : 'Card'} ready. Tap Share again.`;
-			if (result === 'downloaded') status = 'Saved.';
-		} catch (err) {
-			if (err instanceof DOMException && err.name === 'AbortError') return;
-			console.error(err);
-			status = video
-				? 'Could not make the video. Try again?'
-				: 'Could not make the image. Try again?';
-		} finally {
-			busy = null;
-		}
+		saving = what;
+		music.pause();
 	}
 
-	async function saveAll() {
-		busy = 'all';
-		try {
-			const moving = video === true;
-			// Counted once: the deck can gain a card mid-way if film details arrive late.
-			const all = [...cards];
-			const files: { blob: Blob; filename: string }[] = [];
-			for (const [i, c] of all.entries()) {
-				const blob = moving
-					? (videos.peek(c) ??
-						(await videos.get(c, (d, t) => {
-							status = `Making videos: ${i + 1} of ${all.length}, ${percent(d, t)}%`;
-						})))
-					: (pngs.peek(c) ?? (await pngs.get(c)));
-				if (!moving) status = `Rendering ${i + 1} of ${all.length}…`;
-				files.push({
-					blob,
-					filename: cardFileName(deck.slug, deck.year, i, c.id, moving ? 'mp4' : 'png')
-				});
-			}
-			const result = await shareOrDownloadAll(files);
-			const what = moving ? 'videos' : 'cards';
-			status = '';
-			if (result === 'needs-tap') status = `All ${files.length} ${what} ready. Tap Save all again.`;
-			if (result === 'downloaded') status = `Saved all ${files.length} ${what}.`;
-		} catch (err) {
-			if (err instanceof DOMException && err.name === 'AbortError') return;
-			console.error(err);
-			status = 'Could not save the cards. Try again?';
-		} finally {
-			busy = null;
-		}
+	function closeSave(saved = '') {
+		saving = null;
+		status = saved;
+		music.resume();
 	}
 </script>
 
@@ -228,7 +167,12 @@
 	style:--drag="{dragY}px"
 	style:--duration="{duration}s"
 >
-	<div class="stage" style:opacity={1 - Math.min(dragY / 600, 0.5)}>
+	<div
+		class="stage"
+		class:still={saving !== null}
+		inert={saving !== null}
+		style:opacity={1 - Math.min(dragY / 600, 0.5)}
+	>
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
 		<div
 			class="tap-area"
@@ -253,11 +197,7 @@
 							<span class="fill full"></span>
 						{:else if i === index}
 							{#key index}
-								<span
-									class="fill running"
-									class:paused={held || busy !== null}
-									onanimationend={next}
-								></span>
+								<span class="fill running" class:paused={still} onanimationend={next}></span>
 							{/key}
 						{/if}
 					</span>
@@ -317,7 +257,7 @@
 		</div>
 	</div>
 
-	<div class="actions" style:height="{ACTIONS_H}px">
+	<div class="actions" inert={saving !== null} style:height="{ACTIONS_H}px">
 		<span class="sr-only" aria-live="polite">Card {index + 1} of {cards.length}</span>
 		{#if devTools.enabled}
 			<button
@@ -330,16 +270,26 @@
 				Zones
 			</button>
 		{/if}
-		<button type="button" class="ghost" onclick={saveAll} disabled={busy !== null}>
-			{busy === 'all' ? 'Making…' : 'Save all'}
-		</button>
-		<button type="button" class="primary" onclick={share} disabled={busy !== null}>
-			{busy === 'share' ? 'Making…' : shareable ? 'Share' : 'Download'}
+		<button type="button" class="ghost" onclick={() => openSave('all')}> Save all </button>
+		<button type="button" class="primary" onclick={() => openSave('one')}>
+			{shareable ? 'Share' : 'Save'}
 		</button>
 		{#if status}
 			<p class="status" role="status">{status}</p>
 		{/if}
 	</div>
+
+	{#if saving}
+		<SaveDialog
+			{deck}
+			{cards}
+			only={saving === 'one' ? index : null}
+			{pngs}
+			{videos}
+			{canVideo}
+			onclose={closeSave}
+		/>
+	{/if}
 </div>
 
 <style>
@@ -364,6 +314,11 @@
 		place-items: center;
 		transform: translateY(var(--drag)) scale(calc(1 - var(--drag) / 4000));
 		transition: transform 200ms ease-out;
+	}
+
+	/* While saving, the card behind the dialog holds still too. */
+	.still :global(*) {
+		animation-play-state: paused !important;
 	}
 
 	.tap-area {
@@ -446,10 +401,6 @@
 		padding: 0 20px;
 		border-radius: 999px;
 		font: 600 15px/1 var(--font-ui);
-	}
-
-	.actions button:disabled {
-		opacity: 0.6;
 	}
 
 	.primary {

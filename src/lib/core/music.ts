@@ -44,6 +44,16 @@ export async function play(src: string): Promise<boolean> {
 	}
 }
 
+/** Hold the track where it is, e.g. while a video is being made. */
+export function pause(): void {
+	audio?.pause();
+}
+
+/** Carry on after `pause`; does nothing once stopped. */
+export function resume(): void {
+	if (wanted) audio?.play().catch(() => {});
+}
+
 export function stop(): void {
 	wanted = false;
 	audio?.pause();
