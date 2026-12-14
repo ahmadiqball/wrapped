@@ -4,7 +4,7 @@
 	import type { GoodreadsStats } from '../types';
 	import Backdrop from '../ui/Backdrop.svelte';
 	import Cover from '../ui/Cover.svelte';
-	import { fmt } from '../ui/layout';
+	import { fitFont, fmt } from '../ui/layout';
 	import { colourOf, look } from '../ui/look';
 	import { recap } from '../ui/recap';
 
@@ -13,17 +13,24 @@
 	const l = $derived(look(stats, stats.top.slice(0, 3)));
 	// The next highest-rated books after the book of the year; four stars and up only.
 	const loved = $derived(r.top.filter((b) => b !== r.best && (b.myRating ?? 0) >= 4).slice(0, 2));
+	/** Both if they share one line, else the first. */
+	const alsoLoved = $derived.by(() => {
+		const names = loved.map((b) => b.shortTitle);
+		const both = names.join(', ');
+		return both.length <= 32 ? both : names[0];
+	});
+	// Short values first, so the stamp beside them never lands on a name or title.
 	const rows = $derived(
 		[
 			['Books', fmt(r.books)],
 			r.pages ? ['Pages', fmt(r.pages)] : null,
 			r.pages ? ['Hours', fmt(r.hours)] : null,
 			r.average !== null ? ['Average rating', `${r.average.toFixed(1)}★`] : null,
-			r.author ? ['Favorite author', r.author.name] : null,
-			loved.length ? ['Also loved', loved.map((b) => b.shortTitle).join(', ')] : null,
-			r.longest ? ['Longest book', r.longest.shortTitle] : null,
 			r.month ? ['Busiest month', r.month] : null,
-			['Reader type', r.type.replace(/^The /, '')]
+			['Reader type', r.type.replace(/^The /, '')],
+			r.author ? ['Favorite author', r.author.name] : null,
+			loved.length ? ['Also loved', alsoLoved] : null,
+			r.longest ? ['Longest book', r.longest.shortTitle] : null
 		].filter((x): x is [string, string] => x !== null)
 	);
 	const spines = $derived(stats.books.slice(0, 60).map((b) => colourOf(stats, b)));
@@ -52,7 +59,7 @@
 				{#each rows as [k, v] (k)}
 					<div>
 						<dt>{k}</dt>
-						<dd class="clamp-2">{v}</dd>
+						<dd style:font-size="{Math.max(25, fitFont(v, 444, 34, 0.54))}px">{v}</dd>
 					</div>
 				{/each}
 			</dl>
@@ -116,11 +123,12 @@
 	}
 	.name {
 		margin-top: 10px;
+		padding-bottom: 0.14em;
 		font: 900 52px/1.05 var(--font-display);
+		text-wrap: balance;
 	}
 	.by {
-		margin-top: 6px;
-		font: 700 28px/1.2 var(--font-ui);
+		font: 700 28px/1.3 var(--font-ui);
 		color: #2a211aaa;
 	}
 	dl {
@@ -130,22 +138,26 @@
 	}
 	dl div {
 		display: flex;
-		align-items: baseline;
+		align-items: center;
 		gap: 24px;
-		padding: 10px 0;
+		height: 62px;
 		border-bottom: 2px solid #b8a58c88;
-		font: 700 34px/1.1 var(--font-ui);
+		font: 700 34px/1.3 var(--font-ui);
 		background: #f6efe1;
 	}
 	dt {
 		flex: none;
-		width: 270px;
+		width: 244px;
 		color: #2a211a99;
 	}
 	dd {
 		font-family: var(--font-display);
 		font-weight: 900;
 		min-width: 0;
+		/* One line each: long values get smaller, and only the very longest are cut. */
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 	.spines {
 		display: flex;

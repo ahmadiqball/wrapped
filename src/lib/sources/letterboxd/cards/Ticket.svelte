@@ -9,14 +9,18 @@
 
 	let { stats, year }: CardProps<LetterboxdStats> = $props();
 	const r = $derived(recap(stats));
+	/** As many genres as read well on one line. */
+	const genres = $derived(
+		r.genres.filter((_, i) => i === 0 || r.genres.slice(0, i + 1).join(', ').length <= 30)
+	);
 	const rows = $derived(
 		[
 			['Films', fmt(r.films)],
 			r.hours !== null ? ['Hours', fmt(r.hours)] : null,
 			r.average !== null ? ['Average rating', `${r.average.toFixed(1)}★`] : null,
 			r.director ? ['Favorite director', r.director.name] : null,
-			r.genres.length
-				? [r.genres.length > 1 ? 'Favorite genres' : 'Favorite genre', r.genres.join(', ')]
+			genres.length
+				? [genres.length > 1 ? 'Favorite genres' : 'Favorite genre', genres.join(', ')]
 				: null,
 			r.month ? ['Busiest month', r.month] : null,
 			['Viewer type', r.type.replace('The ', '')]
@@ -29,7 +33,7 @@
 <Backdrop {stats} />
 
 <div class="b">
-	<div class="ticket" data-enter>
+	<div class="ticket" class:featured={r.best} data-enter>
 		<div class="top">
 			<p class="heading">Cinema ticket</p>
 			<p class="yr">Seen in {year}</p>
@@ -51,7 +55,8 @@
 			{#each rows as [k, v] (k)}
 				<div>
 					<dt>{k}</dt>
-					<dd>{v}</dd>
+					<i></i>
+					<dd style:font-size="{fitFont(v, 420, 36, 0.5)}px">{v}</dd>
 				</div>
 			{/each}
 		</dl>
@@ -75,10 +80,15 @@
 		color: #14181c;
 		border-radius: 26px;
 		rotate: -2deg;
+		/* The notches sit on a dashed line, where a real ticket tears. */
+		--tear: 130px;
 		box-shadow: 0 40px 80px rgb(0 0 0 / 0.55);
 		mask:
-			radial-gradient(circle 30px at 0 290px, #0000 98%, #000) left / 51% 100% no-repeat,
-			radial-gradient(circle 30px at 100% 290px, #0000 98%, #000) right / 51% 100% no-repeat;
+			radial-gradient(circle 30px at 0 var(--tear), #0000 98%, #000) left / 51% 100% no-repeat,
+			radial-gradient(circle 30px at 100% var(--tear), #0000 98%, #000) right / 51% 100% no-repeat;
+	}
+	.featured {
+		--tear: 417px;
 	}
 	.top {
 		display: flex;
@@ -119,6 +129,14 @@
 		margin-top: 12px;
 		font: 800 60px/1 var(--font-display);
 		letter-spacing: -0.03em;
+		text-wrap: balance;
+		/* Never taller than the poster, or the notches would miss their line. */
+		display: -webkit-box;
+		overflow: hidden;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 3;
+		line-clamp: 3;
+		padding-bottom: 0.12em;
 	}
 	dl {
 		display: flex;
@@ -126,27 +144,21 @@
 		gap: 14px;
 		padding: 30px 0;
 	}
-	/* Each fact on a dotted leader line: the label and value sit on paper over the dots. */
+	/* One line per fact, joined by dots. Long values get smaller instead of wrapping. */
 	dl div {
 		display: flex;
-		gap: 16px;
+		gap: 12px;
 		align-items: baseline;
 		font: 700 36px/1.1 var(--font-display);
-		background: radial-gradient(circle, #14181c55 1.5px, transparent 2px) 0 78% / 14px 8px repeat-x;
+		white-space: nowrap;
 	}
-	dt,
-	dd {
-		padding: 0 6px;
-		background: #f4efe6;
+	dl i {
+		flex: 1;
+		height: 4px;
+		background: radial-gradient(circle, #14181c55 1.5px, transparent 2px) 0 0 / 14px 4px repeat-x;
 	}
 	dt {
-		flex: none;
 		color: #14181c99;
-	}
-	dd {
-		margin-left: auto;
-		text-align: right;
-		text-wrap: balance;
 	}
 	.code {
 		display: flex;

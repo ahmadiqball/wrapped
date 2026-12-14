@@ -89,6 +89,8 @@
 		min-width: 0;
 	}
 	.title {
+		/* Room for the tails of g and y, which the two-line limit would cut off. */
+		padding-bottom: 0.14em;
 		font: 900 62px/1.05 var(--font-display);
 	}
 	.by {
