@@ -1,5 +1,6 @@
 <!--
-	Saving one card or the whole deck: first pick image or video, then wait while it's made.
+	Saving one card or the whole deck: first pick image or video (or, for a card that has one,
+	a see-through overlay), then wait while it's made.
 	It covers the viewer, which stands still and takes no taps until this closes. Making can
 	be cancelled. Once made, it downloads by itself and this closes. Only an iPhone may need one
 	more tap: there the way into Photos is the share menu, which opens on a tap (see share.ts).
@@ -7,10 +8,10 @@
 <script lang="ts" generics="Stats">
 	import { onMount } from 'svelte';
 	import { cardFileName } from './deck';
-	import type { PngCache } from './export';
+	import { renderStickerPng, type PngCache } from './export';
 	import { downloadFiles, savesByShare, shareFiles, type CardFile } from './share';
 	import type { VideoCache } from './video';
-	import type { CardDef, Deck } from './types';
+	import type { CardDef, Deck, StickerDef } from './types';
 
 	interface Props {
 		deck: Deck<Stats>;
@@ -28,9 +29,9 @@
 
 	let { deck, cards, only, pngs, videos, canVideo, onclose }: Props = $props();
 
-	type Kind = 'image' | 'video';
+	type Kind = 'image' | 'video' | 'overlay';
 
-	let step = $state<'choose' | 'making' | 'ready'>('choose');
+	let step = $state<'choose' | 'overlays' | 'making' | 'ready'>('choose');
 	let kind = $state<Kind>('image');
 	let error = $state('');
 	let progress = $state({ card: 0, part: 0 });
@@ -45,6 +46,12 @@
 	const many = picked.length > 1;
 	const percent = $derived(Math.round(((progress.card + progress.part) / picked.length) * 100));
 	const what = $derived(`${kind}${many ? 's' : ''}`);
+	/** See-through versions of this card, if it has any. */
+	const overlays = $derived(
+		many
+			? []
+			: (deck.stickers ?? []).filter((s) => s.card === picked[0].card.id && !s.skip?.(deck.stats))
+	);
 
 	// Each step swaps the buttons, so bring the focus back in or keys would reach the page behind.
 	$effect(() => {
@@ -97,6 +104,26 @@
 			if (isAbort(err) || mine.signal.aborted) return;
 			console.error('[save]', err);
 			error = `Could not make the ${what}. Try again?`;
+			step = 'choose';
+		}
+	}
+
+	async function makeOverlay(sticker: StickerDef<Stats>) {
+		kind = 'overlay';
+		error = '';
+		step = 'making';
+		progress = { card: 0, part: 0 };
+		const mine = new AbortController();
+		job = mine;
+		try {
+			const blob = await renderStickerPng(sticker, deck.stats);
+			if (mine.signal.aborted) return;
+			files = [{ blob, filename: `${deck.slug}-${deck.year}-overlay-${sticker.id}.png` }];
+			await save();
+		} catch (err) {
+			if (mine.signal.aborted) return;
+			console.error('[save]', err);
+			error = 'Could not make the overlay. Try again?';
 			step = 'choose';
 		}
 	}
@@ -155,7 +182,7 @@
 	>
 		{#if step === 'choose'}
 			<h2 id="save-title">{many ? `Save all ${picked.length} cards` : 'Save this card'}</h2>
-			<div class="kinds">
+			<div class="kinds" class:three={overlays.length > 0}>
 				<button type="button" onclick={() => make('image')}>
 					<svg viewBox="0 0 24 24" aria-hidden="true">
 						<rect x="5" y="2.5" width="14" height="19" rx="3" />
@@ -176,9 +203,30 @@
 						{:else}15 seconds, moving. Takes 1 to 2 minutes{many ? ' per card' : ''}{/if}
 					</span>
 				</button>
+				{#if overlays.length}
+					<button
+						type="button"
+						onclick={() => (overlays.length === 1 ? makeOverlay(overlays[0]) : (step = 'overlays'))}
+					>
+						<svg viewBox="0 0 24 24" aria-hidden="true">
+							<rect x="5" y="2.5" width="14" height="19" rx="3" stroke-dasharray="2.5 2.5" />
+							<path d="M8.5 15.5l2.5-3 2 2 1.5-1.5 1.5 2.5" />
+						</svg>
+						<b>Overlay</b>
+						<span>See-through, for your own photo</span>
+					</button>
+				{/if}
 			</div>
 			{#if error}<p role="alert">{error}</p>{/if}
 			<button type="button" class="quiet" onclick={() => onclose()}>Close</button>
+		{:else if step === 'overlays'}
+			<h2 id="save-title">Which overlay?</h2>
+			<div class="list">
+				{#each overlays as o (o.id)}
+					<button type="button" onclick={() => makeOverlay(o)}>{o.name}</button>
+				{/each}
+			</div>
+			<button type="button" class="quiet" onclick={() => (step = 'choose')}>Back</button>
 		{:else if step === 'making'}
 			<h2 id="save-title">
 				Making {many ? `${kind} ${progress.card + 1} of ${picked.length}` : `the ${kind}`}…
@@ -250,6 +298,29 @@
 		display: grid;
 		grid-template-columns: 1fr 1fr;
 		gap: 12px;
+	}
+	.kinds.three {
+		grid-template-columns: 1fr 1fr 1fr;
+		gap: 8px;
+	}
+	.kinds.three button {
+		padding: 16px 6px;
+	}
+	.list {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+	.list button {
+		min-height: 48px;
+		border: 2px solid var(--color-ink);
+		border-radius: 999px;
+		background: #fff;
+		font-size: 16px;
+		font-weight: 700;
+	}
+	.list button:hover {
+		background: var(--color-sun);
 	}
 	.kinds button {
 		display: flex;

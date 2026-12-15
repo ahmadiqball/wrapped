@@ -96,34 +96,111 @@ const strava: WrapSource<Activity, StravaStats> = {
 		{ id: 'recap', component: Recap, skip: fewRoutes }
 	],
 	stickers: [
-		{ id: 'races', name: 'All three races', component: RacesSticker, skip: noRun(1) },
-		{ id: 'race-1', name: 'Top race', component: RaceSticker, pick: 0, skip: noRun(0) },
-		{ id: 'race-2', name: 'Second race', component: RaceSticker, pick: 1, skip: noRun(1) },
-		{ id: 'race-3', name: 'Third race', component: RaceSticker, pick: 2, skip: noRun(2) },
-		{ id: 'ridges', name: 'Ridgelines', component: RidgesSticker, skip: noRidges },
-		{ id: 'clock', name: 'AM/PM clock', component: ClockSticker, skip: (s) => !clockOf(s) },
-		{ id: 'climb', name: 'Climbing', component: ClimbSticker, skip: (s) => !heightFor(s.climb) },
-		{ id: 'year', name: 'Your year', component: YearSticker },
+		{
+			id: 'races',
+			card: 'races',
+			name: 'All three races',
+			component: RacesSticker,
+			skip: noRun(1)
+		},
+		{
+			id: 'race-1',
+			card: 'races',
+			name: 'Top race',
+			component: RaceSticker,
+			pick: 0,
+			skip: noRun(0)
+		},
+		{
+			id: 'race-2',
+			card: 'races',
+			name: 'Second race',
+			component: RaceSticker,
+			pick: 1,
+			skip: noRun(1)
+		},
+		{
+			id: 'race-3',
+			card: 'races',
+			name: 'Third race',
+			component: RaceSticker,
+			pick: 2,
+			skip: noRun(2)
+		},
+		{ id: 'ridges', card: 'ridges', name: 'Ridgelines', component: RidgesSticker, skip: noRidges },
+		{
+			id: 'clock',
+			card: 'clock',
+			name: 'AM/PM clock',
+			component: ClockSticker,
+			skip: (s) => !clockOf(s)
+		},
+		{
+			id: 'climb',
+			card: 'climb',
+			name: 'Climbing',
+			component: ClimbSticker,
+			skip: (s) => !heightFor(s.climb)
+		},
+		{ id: 'year', card: 'year', name: 'Your year', component: YearSticker },
 		{
 			id: 'month',
+			card: 'month',
 			name: 'Biggest month',
 			component: MonthSticker,
 			skip: (s) => s.busiestMonth === null
 		},
-		{ id: 'sports', name: 'Sports', component: SportsSticker, skip: (s) => byType(s).length < 2 },
-		{ id: 'road-trail', name: 'Road and trail', component: RoadTrailSticker, skip: noMix },
-		{ id: 'extremes', name: 'Extremes', component: ExtremesSticker, skip: (s) => !recordsOf(s) },
-		{ id: 'longest', name: 'Longest', component: LongestSticker, skip: noLongest },
-		{ id: 'highest', name: 'Biggest climb', component: HighestSticker, skip: noClimb },
+		{
+			id: 'sports',
+			card: 'sports',
+			name: 'Sports',
+			component: SportsSticker,
+			skip: (s) => byType(s).length < 2
+		},
+		{
+			id: 'road-trail',
+			card: 'road-trail',
+			name: 'Road and trail',
+			component: RoadTrailSticker,
+			skip: noMix
+		},
+		{
+			id: 'extremes',
+			card: 'extremes',
+			name: 'Extremes',
+			component: ExtremesSticker,
+			skip: (s) => !recordsOf(s)
+		},
+		{ id: 'longest', card: 'longest', name: 'Longest', component: LongestSticker, skip: noLongest },
+		{
+			id: 'highest',
+			card: 'highest',
+			name: 'Biggest climb',
+			component: HighestSticker,
+			skip: noClimb
+		},
 		{
 			id: 'quickest',
+			card: 'quickest',
 			name: 'Quickest',
 			component: QuickestSticker,
 			skip: (s) => !quickRun(s)?.run.route
 		},
-		{ id: 'recap', name: 'Routes and stats', component: RecapSticker, skip: fewRoutes },
-		{ id: 'routes', name: 'All routes', component: RoutesSticker, skip: fewRoutes },
-		{ id: 'persona', name: 'Persona', component: PersonaSticker, skip: (s) => s.count < 5 }
+		{
+			id: 'recap',
+			card: 'recap',
+			name: 'Routes and numbers',
+			component: RecapSticker,
+			skip: fewRoutes
+		},
+		{ id: 'routes', card: 'recap', name: 'All routes', component: RoutesSticker, skip: fewRoutes },
+		{
+			id: 'persona',
+			card: 'persona',
+			name: 'Persona',
+			component: PersonaSticker,
+			skip: (s) => s.count < 5
+		}
 	]
 };
 

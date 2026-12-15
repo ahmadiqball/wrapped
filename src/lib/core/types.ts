@@ -16,10 +16,12 @@ export interface CardDef<Stats> {
 	skip?(stats: Stats): boolean;
 }
 
-/** A see-through picture to lay over your own photo in Instagram. */
+/** A see-through picture to lay over your own photo in Instagram, saved from its card. */
 export interface StickerDef<Stats> {
 	id: string;
-	/** Said under it on the page, e.g. "Longest run". */
+	/** The card whose Save menu offers it. */
+	card: string;
+	/** Shown when a card offers more than one, e.g. "Longest run". */
 	name: string;
 	component: Component<{ stats: Stats; pick?: number }>;
 	/** For a sticker made several times: which one this is, from 0. */
@@ -68,5 +70,7 @@ export interface Deck<Stats> {
 	year: number;
 	stats: Stats;
 	cards: CardDef<Stats>[];
+	/** See-through versions of some cards, offered in their Save menu. */
+	stickers?: StickerDef<Stats>[];
 	theme: SourceTheme;
 }

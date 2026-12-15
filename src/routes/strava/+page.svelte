@@ -12,7 +12,6 @@
 	import UploadLayout from '#lib/site/UploadLayout.svelte';
 	import Preparing from '#lib/site/Preparing.svelte';
 	import * as music from '#lib/core/music.ts';
-	import Stickers from '#lib/site/Stickers.svelte';
 	import { stravaFrames, soundtrack } from '#lib/site/previews.ts';
 	import { visibleCards } from '#lib/core/deck.ts';
 	import type { Deck } from '#lib/core/types.ts';
@@ -58,25 +57,14 @@
 					slug: 'strava',
 					year,
 					stats,
-					cards: strava.cards.filter((c) => !hidden.includes(c.id)),
+					cards: strava.cards,
+					stickers: strava.stickers,
 					theme: strava.theme
 				}
 			: null
 	);
 	/** Cards in the Stories and in Save all. */
 	const cards = $derived(deck ? visibleCards(deck.cards, deck.stats) : []);
-	/** Every card the data allows, hidden or not, for the grid. */
-	const shelf = $derived(stats ? visibleCards(strava.cards, stats) : []);
-
-	/** Cards the person chose to leave out, kept on this device like the wrap itself. */
-	let hidden = $state<string[]>([]);
-	onMount(() => (hidden = restore<string[]>('strava:hidden') ?? []));
-	function toggleCard(id: string) {
-		if (!hidden.includes(id) && cards.length <= 1) return; // keep at least one card
-		hidden = hidden.includes(id) ? hidden.filter((h) => h !== id) : [...hidden, id];
-		if (hidden.length) persist('strava:hidden', hidden);
-		else forget('strava:hidden');
-	}
 
 	// Draw the maps for the year on screen, unless that's done already or turned off.
 	$effect(() => {
@@ -390,13 +378,6 @@
 				<li>
 					{stats.count} activities in {year}, {cards.length} cards.
 				</li>
-				<li>
-					Tap <b>Hide</b> on a card to leave it out of the Stories and Save all.{#if hidden.length}<span
-							class="ml-1"
-						>
-							{hidden.length} hidden.
-						</span>{/if}
-				</li>
 				{#if coverProgress && coverProgress.done < coverProgress.total}
 					<li>Drawing maps… {coverProgress.done} of {coverProgress.total}</li>
 				{/if}
@@ -405,17 +386,12 @@
 
 		<DeckGrid
 			{deck}
-			{shelf}
 			{cards}
-			{hidden}
-			ontoggle={toggleCard}
 			onopen={(i: number) => {
 				primeMusic();
 				viewing = i;
 			}}
 		/>
-
-		<Stickers stickers={strava.stickers ?? []} {stats} slug="strava-{year}" />
 
 		<p class="muted text-sm">
 			Maps: <a class="link" href="https://openfreemap.org" target="_blank" rel="noreferrer">
@@ -446,15 +422,7 @@
 </main>
 
 {#if autoplay || curtain}
-	<Preparing
-		doing="Drawing"
-		what="maps"
-		progress={coverProgress}
-		onskip={() => {
-			autoplay = false;
-			if (deck) viewing = 0;
-		}}
-	/>
+	<Preparing doing="Drawing" what="maps" progress={coverProgress} />
 {/if}
 
 {#if deck && viewing !== null}

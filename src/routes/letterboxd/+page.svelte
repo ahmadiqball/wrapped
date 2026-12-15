@@ -61,25 +61,13 @@
 					slug: 'letterboxd',
 					year,
 					stats,
-					cards: letterboxd.cards.filter((c) => !hidden.includes(c.id)),
+					cards: letterboxd.cards,
 					theme: letterboxd.theme
 				}
 			: null
 	);
 	/** Cards in the Stories and in Save all. */
 	const cards = $derived(deck ? visibleCards(deck.cards, deck.stats) : []);
-	/** Every card the data allows, hidden or not, for the grid. */
-	const shelf = $derived(stats ? visibleCards(letterboxd.cards, stats) : []);
-
-	/** Cards the person chose to leave out, kept on this device like the wrap itself. */
-	let hidden = $state<string[]>([]);
-	onMount(() => (hidden = restore<string[]>('letterboxd:hidden') ?? []));
-	function toggleCard(id: string) {
-		if (!hidden.includes(id) && cards.length <= 1) return; // keep at least one card
-		hidden = hidden.includes(id) ? hidden.filter((h) => h !== id) : [...hidden, id];
-		if (hidden.length) persist('letterboxd:hidden', hidden);
-		else forget('letterboxd:hidden');
-	}
 
 	// Find posters and details for the year on screen. Ones already found are kept across years.
 	$effect(() => {
@@ -342,13 +330,6 @@
 				<li>
 					{stats.films.length} films and {stats.entries} diary entries in {year}, {cards.length} cards.
 				</li>
-				<li>
-					Tap <b>Hide</b> on a card to leave it out of the Stories and Save all.{#if hidden.length}<span
-							class="ml-1"
-						>
-							{hidden.length} hidden.
-						</span>{/if}
-				</li>
 				{#if coverProgress && coverProgress.done < coverProgress.total}
 					<li>Finding posters… {coverProgress.done} of {coverProgress.total}</li>
 				{/if}
@@ -357,10 +338,7 @@
 
 		<DeckGrid
 			{deck}
-			{shelf}
 			{cards}
-			{hidden}
-			ontoggle={toggleCard}
 			onopen={(i: number) => {
 				primeMusic();
 				viewing = i;
@@ -370,14 +348,7 @@
 </main>
 
 {#if autoplay || curtain}
-	<Preparing
-		what="posters"
-		progress={coverProgress}
-		onskip={() => {
-			autoplay = false;
-			if (deck) viewing = 0;
-		}}
-	/>
+	<Preparing what="posters" progress={coverProgress} />
 {/if}
 
 {#if deck && viewing !== null}

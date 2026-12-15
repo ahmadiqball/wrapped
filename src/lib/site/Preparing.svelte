@@ -8,10 +8,9 @@
 		what: string;
 		doing?: string;
 		progress: { done: number; total: number } | null;
-		onskip: () => void;
 	}
 
-	let { what, doing = 'Finding', progress, onskip }: Props = $props();
+	let { what, doing = 'Finding', progress }: Props = $props();
 
 	const share = $derived(progress && progress.total ? progress.done / progress.total : 0);
 </script>
@@ -29,7 +28,6 @@
 			Reading your file
 		{/if}
 	</p>
-	<button type="button" class="link mt-2 text-sm" onclick={onskip}>Skip, play now</button>
 </div>
 
 <style>

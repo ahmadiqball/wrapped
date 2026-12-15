@@ -48,25 +48,13 @@
 					slug: 'goodreads',
 					year,
 					stats,
-					cards: goodreads.cards.filter((c) => !hidden.includes(c.id)),
+					cards: goodreads.cards,
 					theme: goodreads.theme
 				}
 			: null
 	);
 	/** Cards in the Stories and in Save all. */
 	const cards = $derived(deck ? visibleCards(deck.cards, deck.stats) : []);
-	/** Every card the data allows, hidden or not, for the grid. */
-	const shelf = $derived(stats ? visibleCards(goodreads.cards, stats) : []);
-
-	/** Cards the person chose to leave out, kept on this device like the wrap itself. */
-	let hidden = $state<string[]>([]);
-	onMount(() => (hidden = restore<string[]>('goodreads:hidden') ?? []));
-	function toggleCard(id: string) {
-		if (!hidden.includes(id) && cards.length <= 1) return; // keep at least one card
-		hidden = hidden.includes(id) ? hidden.filter((h) => h !== id) : [...hidden, id];
-		if (hidden.length) persist('goodreads:hidden', hidden);
-		else forget('goodreads:hidden');
-	}
 
 	// Fetch covers for the year on screen. Already-fetched covers are kept across years.
 	$effect(() => {
@@ -314,13 +302,6 @@
 			<ul class="muted flex flex-col gap-1 text-sm">
 				<li>Kept on this device for a week, then cleared. Using another file clears it now.</li>
 				<li>{stats.count} books read in {year}, {cards.length} cards.</li>
-				<li>
-					Tap <b>Hide</b> on a card to leave it out of the Stories and Save all.{#if hidden.length}<span
-							class="ml-1"
-						>
-							{hidden.length} hidden.
-						</span>{/if}
-				</li>
 				{#if stats.skippedNoDate > 0}
 					<li>
 						{stats.skippedNoDate} read {stats.skippedNoDate === 1 ? 'book has' : 'books have'} no “Date
@@ -336,10 +317,7 @@
 
 		<DeckGrid
 			{deck}
-			{shelf}
 			{cards}
-			{hidden}
-			ontoggle={toggleCard}
 			onopen={(i: number) => {
 				primeMusic();
 				viewing = i;
@@ -349,14 +327,7 @@
 </main>
 
 {#if autoplay || curtain}
-	<Preparing
-		what="covers"
-		progress={coverProgress}
-		onskip={() => {
-			autoplay = false;
-			if (deck) viewing = 0;
-		}}
-	/>
+	<Preparing what="covers" progress={coverProgress} />
 {/if}
 
 {#if deck && viewing !== null}
