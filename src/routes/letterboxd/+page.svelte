@@ -12,7 +12,8 @@
 	import UploadLayout from '#lib/site/UploadLayout.svelte';
 	import Preparing from '#lib/site/Preparing.svelte';
 	import * as music from '#lib/core/music.ts';
-	import { letterboxdFrames, soundtrack } from '#lib/site/previews.ts';
+	import { letterboxdFrames, letterboxdShowcase, soundtrack } from '#lib/site/previews.ts';
+	import SampleRow from '#lib/site/SampleRow.svelte';
 	import { visibleCards } from '#lib/core/deck.ts';
 	import type { Deck } from '#lib/core/types.ts';
 	import { strToU8, zipSync } from 'fflate';
@@ -47,6 +48,8 @@
 	let enriched = $state(false);
 	/** A file was just chosen: show the loading screen, then open the Stories by themselves. */
 	let autoplay = $state(false);
+	/** The sample card tapped to start the Stories from, if any. */
+	let startAt: string | null = null;
 	/** Keeps the loading screen under the Stories while they zoom open, so the grid doesn't flash. */
 	let curtain = $state(false);
 	const track = soundtrack.letterboxd;
@@ -140,7 +143,8 @@
 			if (!autoplay) return;
 			autoplay = false;
 			curtain = true;
-			viewing = 0;
+			viewing = Math.max(0, startAt ? cards.findIndex((c) => c.id === startAt) : 0);
+			startAt = null;
 			setTimeout(() => (curtain = false), 800);
 		});
 	});
@@ -238,7 +242,7 @@
 {/snippet}
 
 {#snippet drop()}
-	Come back here and choose that ZIP below. Your cards are ready in seconds, and posters fill in as
+	Come back here and choose that ZIP above. Your cards are ready in seconds, and posters fill in as
 	they're found.
 {/snippet}
 
@@ -258,6 +262,27 @@
 			lede="From your Letterboxd export, poster by poster."
 			frames={letterboxdFrames}
 		>
+			{#snippet samples()}
+				<SampleRow
+					frames={letterboxdShowcase}
+					onopen={(id: string) => {
+						primeMusic();
+						startAt = id;
+						void loadSample();
+					}}
+				/>
+				<button
+					type="button"
+					class="btn self-start"
+					onclick={() => {
+						primeMusic();
+						void loadSample();
+					}}
+				>
+					<span aria-hidden="true">▶</span> Play the sample year
+				</button>
+				<p class="muted -mt-1 text-sm">A made-up diary with real films. Yours uses your own.</p>
+			{/snippet}
 			{#snippet steps()}
 				<h2 class="text-2xl font-bold tracking-tight">Get your Letterboxd file</h2>
 				<Steps steps={howTo} />
@@ -273,16 +298,6 @@
 					onpick={primeMusic}
 					onfile={(f: File) => void load(f)}
 				/>
-				<button
-					type="button"
-					class="btn-ghost self-start"
-					onclick={() => {
-						primeMusic();
-						void loadSample();
-					}}
-				>
-					No export handy? Try a sample diary →
-				</button>
 				{#if error}
 					<p role="alert" class="rounded-2xl bg-coral/15 px-4 py-3 font-medium text-[#8a1f0a]">
 						{error}

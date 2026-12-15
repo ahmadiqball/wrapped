@@ -12,7 +12,8 @@
 	import UploadLayout from '#lib/site/UploadLayout.svelte';
 	import Preparing from '#lib/site/Preparing.svelte';
 	import * as music from '#lib/core/music.ts';
-	import { goodreadsFrames, soundtrack } from '#lib/site/previews.ts';
+	import { goodreadsFrames, goodreadsShowcase, soundtrack } from '#lib/site/previews.ts';
+	import SampleRow from '#lib/site/SampleRow.svelte';
 	import { visibleCards } from '#lib/core/deck.ts';
 	import type { Deck } from '#lib/core/types.ts';
 	import goodreads, {
@@ -34,6 +35,8 @@
 	let enriched = $state(false);
 	/** A file was just chosen: show the loading screen, then open the Stories by themselves. */
 	let autoplay = $state(false);
+	/** The sample card tapped to start the Stories from, if any. */
+	let startAt: string | null = null;
 	/** Keeps the loading screen under the Stories while they zoom open, so the grid doesn't flash. */
 	let curtain = $state(false);
 	const track = soundtrack.goodreads;
@@ -123,7 +126,8 @@
 			if (!autoplay) return;
 			autoplay = false;
 			curtain = true;
-			viewing = 0;
+			viewing = Math.max(0, startAt ? cards.findIndex((c) => c.id === startAt) : 0);
+			startAt = null;
 			setTimeout(() => (curtain = false), 800);
 		});
 	});
@@ -214,7 +218,7 @@
 {/snippet}
 
 {#snippet drop()}
-	Come back here and choose that file below. Your cards are ready in seconds.
+	Come back here and choose that file above. Your cards are ready in seconds.
 {/snippet}
 
 <Seo
@@ -233,6 +237,29 @@
 			lede="From your Goodreads library export, in the colours of your covers."
 			frames={goodreadsFrames}
 		>
+			{#snippet samples()}
+				<SampleRow
+					frames={goodreadsShowcase}
+					onopen={(id: string) => {
+						primeMusic();
+						startAt = id;
+						void loadSample();
+					}}
+				/>
+				<button
+					type="button"
+					class="btn self-start"
+					onclick={() => {
+						primeMusic();
+						void loadSample();
+					}}
+				>
+					<span aria-hidden="true">▶</span> Play the sample year
+				</button>
+				<p class="muted -mt-1 text-sm">
+					A made-up reader with real books. Yours uses your own shelves.
+				</p>
+			{/snippet}
 			{#snippet steps()}
 				<h2 class="text-2xl font-bold tracking-tight">Get your Goodreads file</h2>
 				<Steps steps={howTo} />
@@ -248,16 +275,6 @@
 					onpick={primeMusic}
 					onfile={(f: File) => void load(f)}
 				/>
-				<button
-					type="button"
-					class="btn-ghost self-start"
-					onclick={() => {
-						primeMusic();
-						void loadSample();
-					}}
-				>
-					No export handy? Try a sample library →
-				</button>
 				{#if error}
 					<p role="alert" class="rounded-2xl bg-coral/15 px-4 py-3 font-medium text-[#8a1f0a]">
 						{error}

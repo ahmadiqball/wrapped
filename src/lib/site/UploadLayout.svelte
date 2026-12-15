@@ -9,26 +9,57 @@
 		frames: { src: string; alt: string }[];
 		steps: Snippet;
 		action: Snippet;
+		/**
+		 * A row of sample cards under the heading, in place of the phone. The file picker then
+		 * comes before the steps, for people coming back with their file.
+		 */
+		samples?: Snippet;
 	}
 
-	let { title, lede, frames, steps, action }: Props = $props();
+	let { title, lede, frames, steps, action, samples }: Props = $props();
 </script>
 
-<div class="layout">
-	<div class="head flex flex-col gap-3">
-		<h1 class="leading-[0.95] font-bold tracking-[-0.04em]">
-			{title[0]}<br /><span class="text-coral">{title[1]}</span>
-		</h1>
-		<p class="muted text-lg leading-snug">{lede}</p>
+{#if samples}
+	<div class="flex flex-col gap-7">
+		<div class="flex flex-col gap-3">
+			<h1 class="leading-[0.95] font-bold tracking-[-0.04em]">
+				{title[0]}<br /><span class="text-coral">{title[1]}</span>
+			</h1>
+			<p class="muted text-lg leading-snug">{lede}</p>
+		</div>
+		<section class="flex flex-col gap-4">{@render samples()}</section>
+		<div class="split">
+			<section class="flex flex-col gap-4">{@render action()}</section>
+			<section class="flex flex-col gap-3">{@render steps()}</section>
+		</div>
 	</div>
-	<div class="phone">
-		<Phone {frames} />
+{:else}
+	<div class="layout">
+		<div class="head flex flex-col gap-3">
+			<h1 class="leading-[0.95] font-bold tracking-[-0.04em]">
+				{title[0]}<br /><span class="text-coral">{title[1]}</span>
+			</h1>
+			<p class="muted text-lg leading-snug">{lede}</p>
+		</div>
+		<div class="phone">
+			<Phone {frames} />
+		</div>
+		<section class="steps flex flex-col gap-3">{@render steps()}</section>
+		<section class="action flex flex-col gap-4">{@render action()}</section>
 	</div>
-	<section class="steps flex flex-col gap-3">{@render steps()}</section>
-	<section class="action flex flex-col gap-4">{@render action()}</section>
-</div>
+{/if}
 
 <style>
+	.split {
+		display: grid;
+		gap: 2.5rem 3rem;
+	}
+	@media (min-width: 56rem) {
+		.split {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+			align-items: start;
+		}
+	}
 	.layout {
 		display: grid;
 		gap: 1.75rem 1rem;
