@@ -5,6 +5,7 @@
 -->
 <script lang="ts">
 	import { CARD_H, CARD_W } from '#lib/core/canvas.ts';
+	import { inThumbnail, slim } from '#lib/core/slim.ts';
 	import type { Activity } from '../types';
 	import { together } from './draw';
 
@@ -19,6 +20,16 @@
 
 	let { src, routes = [], shade, brightness = 1 }: Props = $props();
 
+	// A thumbnail shows a small copy of the picture, which keeps scrolling the grid smooth.
+	const thumb = inThumbnail();
+	let small = $state<{ of: string; src: string } | null>(null);
+	$effect(() => {
+		if (!thumb || !src) return;
+		const of = src;
+		void slim(of, 480).then((s) => (small = { of, src: s }));
+	});
+	const shown = $derived(thumb ? (small && small.of === src ? small.src : undefined) : src);
+
 	const lines = $derived(src ? [] : together(routes, { x: 110, y: 300, w: 860, h: 820 }));
 	const faint = $derived(Math.max(0.3, Math.min(1, 6 / Math.max(1, lines.length) + 0.25)));
 	const gradient = $derived(shade.map(([a, at]) => `rgb(9 9 12 / ${a}) ${at}%`).join(', '));
@@ -28,7 +39,8 @@
 	{#if src}
 		<img
 			class="drift"
-			{src}
+			src={shown}
+			decoding="async"
 			alt=""
 			style:filter={brightness === 1 ? null : `brightness(${brightness})`}
 		/>

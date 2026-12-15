@@ -6,6 +6,7 @@
 	import ScaledCard from '#lib/core/ScaledCard.svelte';
 	import { createPngCache } from '#lib/core/export.ts';
 	import { canRecordVideo, createVideoCache } from '#lib/core/video.ts';
+	import { markThumbnails } from '#lib/core/slim.ts';
 	import type { CardFile } from '#lib/core/share.ts';
 	import type { CardDef, Deck } from '#lib/core/types.ts';
 
@@ -18,6 +19,9 @@
 	}
 
 	let { deck, cards, onopen }: Props = $props();
+
+	// Pictures in these cards can be small copies; saving draws the card again at full size.
+	markThumbnails();
 
 	let thumbW = $state(0);
 	const pngs = $derived(createPngCache(deck));

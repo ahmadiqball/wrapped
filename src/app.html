@@ -5,6 +5,17 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="text-scale" content="scale" />
 		<meta name="theme-color" content="#fff1e2" />
+		<script>
+			// Saved data for this page? Then the loading screen shows from the first frame, instead
+			// of the upload page flashing up while the data is read (see Preparing.svelte).
+			try {
+				const slug = location.pathname.split('/')[1];
+				const raw = localStorage.getItem('wrapped-for-anything:' + slug);
+				if (raw && JSON.parse(raw).expires > Date.now()) {
+					document.documentElement.classList.add('resuming');
+				}
+			} catch {}
+		</script>
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover">

@@ -200,6 +200,8 @@
 		picked: number | null;
 	}
 	let restored = $state(false);
+	/** Reopening saved data: the loading screen stays until its pictures are ready. */
+	let resuming = $state(true);
 
 	onMount(() => {
 		const saved = restore<Saved>(SAVED);
@@ -212,6 +214,7 @@
 			if (savedArt) art = savedArt;
 		}
 		realMaps = restore<boolean>(`${SAVED}:maps`) ?? true;
+		resuming = records !== null;
 		restored = true;
 	});
 
@@ -230,6 +233,17 @@
 		if (on) forget(`${SAVED}:maps`);
 		else persist(`${SAVED}:maps`, false);
 	}
+
+	$effect(() => {
+		if (!resuming || !restored) return;
+		if (enriched) {
+			void document.fonts.ready.then(() => (resuming = false));
+			return;
+		}
+		// Pictures that never arrive mustn't keep the page hidden; the cards fill in as they do.
+		const giveUp = setTimeout(() => (resuming = false), 45_000);
+		return () => clearTimeout(giveUp);
+	});
 
 	const howTo = [openAccount, request, download, drop];
 
@@ -421,8 +435,23 @@
 	{/if}
 </main>
 
-{#if autoplay || curtain}
-	<Preparing doing="Drawing" what="maps" progress={coverProgress} />
+{#if autoplay || curtain || resuming}
+	<Preparing
+		boot={!restored}
+		title={!restored
+			? 'Loading…'
+			: resuming && !autoplay
+				? 'Loading your previous data…'
+				: undefined}
+		idle={!restored
+			? 'Looking for your saved wrap'
+			: resuming && !autoplay
+				? 'Getting it ready'
+				: undefined}
+		doing="Drawing"
+		what="maps"
+		progress={coverProgress}
+	/>
 {/if}
 
 {#if deck && viewing !== null}

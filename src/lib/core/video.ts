@@ -15,6 +15,9 @@ import { BufferTarget, CanvasSource, Mp4OutputFormat, Output, QUALITY_HIGH } fro
 import ExportHost from './ExportHost.svelte';
 import { CARD_H, CARD_W } from './canvas';
 import { waitForAssets } from './export';
+import { loadImage, slim } from './slim';
+
+const DATA_URL = /url\(["']?(data:image\/[^"')]+)["']?\)/;
 import { lockLines } from './lines';
 import type { CardDef, Deck } from './types';
 
@@ -47,38 +50,8 @@ export async function canRecordVideo(): Promise<boolean> {
  * Each frame's snapshot carries a full copy of every picture in the card, so a wall of 130
  * posters at 500px each makes every frame slow. Pictures shown small are swapped for
  * copies sized to how big they are drawn (with room for a slow zoom), in the offscreen
- * card only. Copies are kept, so a poster used on several cards is shrunk once.
+ * card only (see slim.ts).
  */
-const slimmed = new Map<string, Promise<string>>();
-const DATA_URL = /url\(["']?(data:image\/[^"')]+)["']?\)/;
-
-function loadImage(src: string): Promise<HTMLImageElement> {
-	return new Promise((resolve, reject) => {
-		const img = new Image();
-		img.onload = () => resolve(img);
-		img.onerror = reject;
-		img.src = src;
-	});
-}
-
-async function slim(src: string, width: number): Promise<string> {
-	const bucket = Math.ceil(width / 64) * 64;
-	const key = `${bucket}|${src}`;
-	let done = slimmed.get(key);
-	if (!done) {
-		done = loadImage(src).then((img) => {
-			if (img.naturalWidth <= bucket * 1.2) return src;
-			const canvas = document.createElement('canvas');
-			canvas.width = bucket;
-			canvas.height = Math.round((img.naturalHeight / img.naturalWidth) * bucket);
-			canvas.getContext('2d')?.drawImage(img, 0, 0, canvas.width, canvas.height);
-			return canvas.toDataURL('image/jpeg', 0.86);
-		});
-		slimmed.set(key, done);
-	}
-	return done.catch(() => src);
-}
-
 async function slimPictures(node: HTMLElement) {
 	const jobs: Promise<void>[] = [];
 	for (const el of node.querySelectorAll<HTMLElement>('*')) {

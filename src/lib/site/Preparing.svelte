@@ -1,6 +1,8 @@
 <!--
 	Shown between choosing a file and the Stories opening: cards shuffle while covers or
-	posters are fetched, then the page opens the Stories on its own.
+	posters are fetched, then the page opens the Stories on its own. Also shown on a reload
+	while saved data is read back and its pictures made ready. Before the page has checked
+	(`boot`), it only shows when the page shell found saved data (see app.html).
 -->
 <script lang="ts">
 	interface Props {
@@ -8,24 +10,40 @@
 		what: string;
 		doing?: string;
 		progress: { done: number; total: number } | null;
+		title?: string;
+		/** Shown when there's no count to show. */
+		idle?: string;
+		/** Still checking for saved data: only show if the page shell found some. */
+		boot?: boolean;
 	}
 
-	let { what, doing = 'Finding', progress }: Props = $props();
+	let {
+		what,
+		doing = 'Finding',
+		progress,
+		title = 'Making your wrap…',
+		idle = 'Reading your file',
+		boot = false
+	}: Props = $props();
+
+	// On a reload it's on screen from the first frame, so it shouldn't fade in.
+	// svelte-ignore state_referenced_locally
+	const instant = boot;
 
 	const share = $derived(progress && progress.total ? progress.done / progress.total : 0);
 </script>
 
-<div class="overlay" role="status" aria-live="polite">
+<div class="overlay" class:boot class:instant role="status" aria-live="polite">
 	<div class="deck" aria-hidden="true">
 		<i></i><i></i><i></i>
 	</div>
-	<p class="text-3xl font-bold tracking-tight">Making your wrap…</p>
+	<p class="text-3xl font-bold tracking-tight">{title}</p>
 	<div class="bar" aria-hidden="true"><b style:width="{Math.max(6, share * 100)}%"></b></div>
 	<p class="muted min-h-6">
 		{#if progress && progress.total}
 			{doing} {what}: {progress.done} of {progress.total}
 		{:else}
-			Reading your file
+			{idle}
 		{/if}
 	</p>
 </div>
@@ -44,6 +62,12 @@
 		text-align: center;
 		background: var(--color-paper);
 		animation: fade-in 250ms ease-out both;
+	}
+	.instant {
+		animation: none;
+	}
+	:global(html:not(.resuming)) .boot {
+		display: none;
 	}
 	.overlay::before {
 		content: '';

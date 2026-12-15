@@ -117,16 +117,18 @@
 		display: block;
 		height: 100%;
 		background: #fff;
+		transform-origin: left;
 	}
 	.bars b.run {
 		animation: fill var(--every) linear both;
 	}
+	/* Grows by scaling, not width, so it doesn't make the page lay itself out on every frame. */
 	@keyframes fill {
 		from {
-			width: 0;
+			transform: scaleX(0);
 		}
 		to {
-			width: 100%;
+			transform: scaleX(1);
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {

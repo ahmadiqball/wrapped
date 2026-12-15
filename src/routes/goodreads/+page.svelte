@@ -150,6 +150,8 @@
 		picked: number | null;
 	}
 	let restored = $state(false);
+	/** Reopening saved data: the loading screen stays until its pictures are ready. */
+	let resuming = $state(true);
 
 	onMount(() => {
 		const saved = restore<Saved>(SAVED);
@@ -160,6 +162,7 @@
 			const savedArt = restore<typeof art>(`${SAVED}:art`);
 			if (savedArt) art = savedArt;
 		}
+		resuming = records !== null;
 		restored = true;
 	});
 
@@ -170,6 +173,17 @@
 	function saveArt(a: typeof art) {
 		if (!persist(`${SAVED}:art`, a)) persist(`${SAVED}:art`, { covers: {}, tones: {} });
 	}
+
+	$effect(() => {
+		if (!resuming || !restored) return;
+		if (enriched) {
+			void document.fonts.ready.then(() => (resuming = false));
+			return;
+		}
+		// Pictures that never arrive mustn't keep the page hidden; the cards fill in as they do.
+		const giveUp = setTimeout(() => (resuming = false), 45_000);
+		return () => clearTimeout(giveUp);
+	});
 
 	const howTo = [signIn, openExport, download, drop];
 
@@ -326,8 +340,22 @@
 	{/if}
 </main>
 
-{#if autoplay || curtain}
-	<Preparing what="covers" progress={coverProgress} />
+{#if autoplay || curtain || resuming}
+	<Preparing
+		boot={!restored}
+		title={!restored
+			? 'Loading…'
+			: resuming && !autoplay
+				? 'Loading your previous data…'
+				: undefined}
+		idle={!restored
+			? 'Looking for your saved wrap'
+			: resuming && !autoplay
+				? 'Getting it ready'
+				: undefined}
+		what="covers"
+		progress={coverProgress}
+	/>
 {/if}
 
 {#if deck && viewing !== null}
