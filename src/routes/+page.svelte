@@ -63,11 +63,6 @@
 				From Goodreads, Letterboxd or Strava. Drop in your export and tap through your year, ready
 				for Instagram. Your file is never uploaded.
 			</p>
-			<div class="flex flex-wrap justify-center gap-3 lg:justify-start">
-				<a class="btn" href={resolve('/goodreads')}>Make my Goodreads wrap</a>
-				<a class="btn-ghost" href={resolve('/letterboxd')}>Make my Letterboxd wrap</a>
-				<a class="btn-ghost" href={resolve('/strava')}>Make my Strava wrap</a>
-			</div>
 		</div>
 
 		<div class="stage">
@@ -77,7 +72,7 @@
 		</div>
 	</section>
 
-	<ul class="grid gap-4 lg:grid-cols-3">
+	<ul class="sources grid gap-4 lg:grid-cols-3">
 		{#each sources as s (s.id)}
 			<li>
 				<a href={s.href} class="source {s.tone}">
@@ -118,6 +113,21 @@
 		position: relative;
 		display: grid;
 		place-items: center;
+	}
+	/* On phones the three wraps come right under the heading, before the phone picture. */
+	@media (max-width: 63.99rem) {
+		.hero {
+			display: contents;
+		}
+		.stage {
+			order: 1;
+		}
+		.sources {
+			margin-top: -1rem;
+		}
+	}
+	.sources ~ :global(*) {
+		order: 2;
 	}
 	.side {
 		position: absolute;
